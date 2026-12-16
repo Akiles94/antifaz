@@ -175,6 +175,12 @@ precision. `ANTIFAZ_VAULT` and `ANTIFAZ_PASSPHRASE` set the vault and its passph
 - **A single first name is only linked within its document.** "Marta" in another document gets its
   own marker, because linking it to "Marta Gil Ruiz" would be a guess.
 
+## Roadmap
+
+- **Latin America** in a later version: identifiers with their check digits (Mexico CURP and RFC,
+  Argentina CUIT/CUIL, Chile RUT, Colombia NIT, Peru RUC, Ecuador cédula…), local phone and address
+  formats, and given names and surnames from each country's statistics.
+
 ## Use it as a library
 
 ```ts

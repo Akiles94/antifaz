@@ -176,6 +176,13 @@ Las opciones son:
 - **Los cuasi-identificadores se quedan.** «La única cardióloga de un pueblo de 300 habitantes» puede identificar a alguien sin dar su nombre. antifaz enmascara identificadores, no cada detalle de una historia.
 - **Un nombre de pila suelto solo se enlaza dentro de su documento.** «Marta» en otro documento recibe su propio marcador, porque unirla a «Marta Gil Ruiz» sería adivinar.
 
+## Próximamente
+
+- **Latinoamérica**, en una versión posterior. Incluirá:
+  - identificadores con su dígito de control: CURP y RFC (México), CUIT/CUIL (Argentina), RUT (Chile), NIT (Colombia), RUC (Perú), cédula (Ecuador)…;
+  - teléfonos y direcciones con el formato de cada país;
+  - nombres y apellidos de las estadísticas de cada país.
+
 ## Como librería
 
 ```ts

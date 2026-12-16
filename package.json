@@ -1,0 +1,88 @@
+{
+  "name": "antifaz",
+  "version": "0.1.0",
+  "description": "Put a mask on your documents before you give them to an AI: local, reversible pseudonymisation of Spanish documents (DNI, NIE, CIF, IBAN, names, addresses…), consistent across documents.",
+  "license": "MIT",
+  "author": "Oscar Vinueza",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Akiles94/antifaz.git"
+  },
+  "homepage": "https://github.com/Akiles94/antifaz#readme",
+  "bugs": {
+    "url": "https://github.com/Akiles94/antifaz/issues"
+  },
+  "keywords": [
+    "anonymization",
+    "pseudonymization",
+    "anonimizacion",
+    "seudonimizacion",
+    "rgpd",
+    "gdpr",
+    "lopdgdd",
+    "pii",
+    "redaction",
+    "privacy",
+    "spanish",
+    "espanol",
+    "dni",
+    "nie",
+    "llm",
+    "ai",
+    "chatgpt",
+    "claude",
+    "docx",
+    "xlsx",
+    "cli"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "antifaz": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "README.es.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "node src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "knip": "knip",
+    "dup": "jscpd",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "eval": "node eval/run.ts",
+    "verify": "npm run typecheck && npm run lint && npm run knip && npm run dup && npm run test:coverage",
+    "prepublishOnly": "npm run verify && npm run build",
+    "lexicon": "node scripts/lexicon.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.3",
+    "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "^4.1.12",
+    "jscpd": "^5.4.2",
+    "knip": "^6.44.1",
+    "typescript": "^5.9.0",
+    "vitest": "^4.1.10"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "types": "./dist/index.d.ts"
+}

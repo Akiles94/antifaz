@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+reports/
+*.log
+*.vault
+enmascarados/
+restaurados/
+antifaz.json

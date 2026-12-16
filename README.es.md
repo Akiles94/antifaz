@@ -1,0 +1,205 @@
+# antifaz
+
+[![npm](https://img.shields.io/npm/v/antifaz)](https://www.npmjs.com/package/antifaz)
+[![CI](https://github.com/Akiles94/antifaz/actions/workflows/ci.yml/badge.svg)](https://github.com/Akiles94/antifaz/actions/workflows/ci.yml)
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
+
+**Ponle un antifaz a tus documentos antes de dárselos a una IA.**
+
+antifaz sustituye los datos personales de documentos en español por marcadores con tipo
+(`[PERSONA_1]`, `[DNI_1]`, `[IBAN_1]`…) que conservan el sentido. Mantiene cada marcador igual en
+todos tus documentos, te da la tabla de equivalencias y devuelve los datos reales a la respuesta de
+la IA. Todo se ejecuta en tu equipo: sin modelos, sin llamadas de red, sin telemetría y sin
+dependencias.
+
+[Read in English](README.md)
+
+```text
+Dña. María José Cano Vidal (DNI 33456789T), vecina de C/ Colón 18, 3º B, 46004 Valencia, reclama
+a Reformas Bizkaia Integral, S.L. 4.850 € por una obra sin terminar. El encargado, Sr. Etxeberria,
+admitió el retraso por correo (txomin@reformasbizkaia.es). Cano Vidal pagó por transferencia desde
+ES91 2100 0418 4502 0005 1332.
+```
+
+se convierte en
+
+```text
+Dña. [PERSONA_1] (DNI [DNI_1]), vecina de [DIRECCION_1] Valencia, reclama a [ORGANIZACION_1]
+4.850 € por una obra sin terminar. El encargado, Sr. [PERSONA_2], admitió el retraso por correo
+([EMAIL_1]). [PERSONA_1] pagó por transferencia desde [IBAN_1].
+```
+
+La IA sigue sabiendo quién reclama qué a quién, cuánto y por qué: el importe, la ciudad y la
+historia se quedan. «Cano Vidal» más adelante es el mismo `[PERSONA_1]`, y lo será también en el
+siguiente documento. Cuando la IA responda *«enviad un burofax a [ORGANIZACION_1] en nombre de
+[PERSONA_1]…»*, `antifaz restaurar` te devuelve la respuesta con los nombres reales.
+
+## Empezar
+
+Necesita Node 24. Funciona en Windows, macOS y Linux.
+
+```bash
+npx antifaz anonimizar ./expediente -t tabla.xlsx   # enmascara todo en ./enmascarados y crea la tabla
+npx antifaz restaurar respuesta.txt                 # devuelve los datos reales a la respuesta de la IA
+npx antifaz web                                     # lo mismo en una página local, sin terminal
+```
+
+La primera vez se crea `antifaz.vault`, cifrado con una frase de paso que eliges tú. Usa la misma
+bóveda para todos los documentos de un asunto y los marcadores serán los mismos en todos.
+
+| | Comando |
+|---|---|
+| Enmascarar archivos o carpetas | `antifaz anonimizar <archivos o carpetas…>` |
+| Enmascarar lo que pegas | `antifaz texto < nota.txt` |
+| Restaurar la respuesta de la IA | `antifaz restaurar respuesta.md` o `antifaz restaurar -` |
+| Ver o exportar la tabla | `antifaz tabla` · `antifaz tabla -o tabla.xlsx` (.csv .html .md .json) |
+| Marcar un falso positivo | `antifaz excluir PERSONA_7` |
+| Enmascarar siempre un cliente o proyecto | `antifaz agregar "Proyecto Atlas" --type PROYECTO` |
+
+## El problema
+
+- **Datos que no puedes pegar.** Contratos, informes médicos, nóminas, demandas, correos de RR. HH.:
+  los documentos en los que más ayuda una IA están llenos de DNI, nombres, IBAN y direcciones que no
+  deben salir de tu equipo (RGPD, secreto profesional, la confianza de tu cliente).
+- **Tachar lo destroza.** Si todo se convierte en `XXXX`, la IA ya no distingue al demandante del
+  demandado ni al paciente del médico, y la respuesta empeora.
+- **Sin coherencia entre documentos.** Un asunto son diez documentos, no uno. Si «Ana Gil» es
+  `PERSONA_1` en la demanda y `PERSONA_4` en los correos, la IA no puede relacionarlos.
+- **Las herramientas genéricas no conocen los datos españoles.** No distinguen un NIE de un CIF, ni
+  entienden el «D.ª» delante de un nombre, el «SANCHIS MOLLÀ, VICENT» de una nómina o que «Uxía»
+  es una persona.
+
+## Qué incluye
+
+| | Qué hace |
+|---|---|
+| Marcadores con tipo | `[PERSONA_1]`, `[ORGANIZACION_2]`, `[DNI_1]`… La IA conserva los papeles y la historia; solo pierde las identidades. |
+| Coherente entre documentos | Una bóveda por asunto. «María López Torres», «MARÍA LÓPEZ», «la Sra. López Torres» y «López» (en un documento donde aparece) son `[PERSONA_1]`; un teléfono escrito «612 34 56 78» y «612-345-678» es un único `[TELEFONO_1]`. |
+| Restaurar la respuesta | `restaurar` devuelve los valores reales, también si la IA quita los corchetes (`PERSONA_1`). |
+| Tabla de equivalencias | Marcador, valor real, todas las variantes encontradas, cuántas veces y en qué documentos, y qué regla lo detectó. En Excel, CSV, HTML con buscador, Markdown o JSON. |
+| Office sin romperlo | .docx y .pptx conservan el formato (un nombre partido entre negrita y cursiva se detecta igual), encabezados, pies, notas, comentarios y enlaces; se borra el autor de los metadatos. En .xlsx la cabecera de la columna da el tipo: bajo «Apellidos», «Torres» es una persona. |
+| Datos españoles comprobados | DNI, NIE, CIF, NSS, IBAN y CCC con su dígito de control; teléfonos en cualquier agrupación; direcciones con piso y puerta; números de procedimiento y de historia clínica tras su etiqueta. |
+| Bóveda cifrada | scrypt + AES-256-GCM, escrita de forma atómica y legible solo por ti. |
+| Página web local | `antifaz web` para quien no usa la terminal: pegar, enmascarar, copiar, restaurar, archivos y tabla. Solo escucha en 127.0.0.1 y con un token aleatorio. |
+
+### Qué detecta
+
+| Marcador | Ejemplos |
+|---|---|
+| `PERSONA` | D. Javier Martínez Ruiz · JOSÉ LUIS ZAMBRANO · Arrendataria: Ioana Popescu · Hola Marta, · soy Abdelkader Benali · SANCHIS MOLLÀ, VICENT · participantes de un chat |
+| `ORGANIZACION` | Construcciones Cano Hermanos, S.L. · Grupo Atlas · Pérez & García Abogados (los organismos públicos, como juzgados, la AEAT o la Seguridad Social, se mantienen: son contexto, no datos personales) |
+| `DIRECCION` | C/ Alcalá 123, 4º B, 28009 · Rúa do Hórreo 27, 2º esq. · Polígono Industrial … nave 4 · 15702 Santiago |
+| `DNI` `NIE` `CIF` `PASAPORTE` `NSS` `TARJETA_SANITARIA` | 12345678Z · X1234567L · B12345674 · 28/12345678/40 · códigos CIP/TSI |
+| `IBAN` `CUENTA` `TARJETA` | ES91 2100 0418 4502 0005 1332 (también con una errata) · CCC de 20 dígitos · tarjetas (Luhn) |
+| `TELEFONO` `EMAIL` `URL` `IP` | +34 612 34 56 78 · 91 456 78 90 · ana@gil.es |
+| `EXPEDIENTE` | Procedimiento Ordinario 123/2024 · NIG · NHC · historia clínica · póliza · nº colegiado |
+| `MATRICULA` `REF_CATASTRAL` `FECHA_NACIMIENTO` | 1234 BCD · referencia catastral de 20 caracteres · fecha de nacimiento / data de naixement |
+
+Los nombres se detectan sin modelo de lenguaje, mediante:
+- tratamientos, etiquetas de formulario, saludos y firmas;
+- participantes de chats y presentaciones («soy…»);
+- secuencias de palabras en mayúscula que empiezan por uno de los 3.300 nombres o contienen dos de los 7.100 apellidos más frecuentes según el INE.
+
+Los lugares que parecen nombres («Santiago de Compostela», «Palacio de la Magdalena») se mantienen.
+
+## Resultados medidos
+
+La medición usa 13 documentos realistas en español con datos inventados y 5 textos sin datos personales (`npm run eval`, casos en [eval/](eval)). Los documentos son:
+- contratos de alquiler;
+- informes médicos y de alta;
+- una carta de despido y un chat de WhatsApp;
+- una escritura en mayúsculas;
+- una demanda, correos de RR. HH. y un parte de accidente;
+- una nómina, un alta hospitalaria en gallego, un aviso de comunidad en Barcelona y un requerimiento de Hacienda;
+- la transcripción de una llamada.
+
+Las dos métricas son:
+- **Cobertura**: la parte de los datos sensibles que ya no aparece en el resultado.
+- **Contexto**: la parte de lo que debe sobrevivir que sigue apareciendo: importes, fechas, diagnósticos, ciudades y términos jurídicos.
+
+| Conjunto | Documentos | Escrito | Primera medición | Ahora |
+|---|---|---|---|---|
+| Desarrollo | 5 | mientras se escribían las reglas | 91,3 % de cobertura (42/46) · 100 % de contexto (25/25) | 100 % · 100 % |
+| Reserva | 3 | antes de ajustar nada | 94,4 % (34/36) · 86,7 % (13/15) | 100 % · 100 % |
+| Ciego | 5 | con las reglas ya terminadas | 85,7 % (36/42) · 89,3 % (25/28) | 100 % · 100 % |
+| Limpio (sin datos personales) | 5 textos, 567 palabras | tras añadir el léxico del INE | 4 falsos positivos | 0 |
+
+### Cómo se midió
+
+- Cada conjunto se midió una vez nada más escribirse. La **primera medición** es la estimación honesta para documentos que antifaz no ha visto nunca: **entre un 85 y un 95 % de los datos sensibles enmascarados, y algún falso positivo por cada mil palabras**.
+- Después se corrigieron los fallos de cada primera medición con reglas generales, nunca a medida del caso. Por ejemplo:
+  - nombres de nómina («APELLIDOS, NOMBRE»);
+  - etiquetas en gallego y catalán;
+  - «soy X» en una llamada;
+  - ciudades que empiezan por un nombre;
+  - un organismo público tomado por empresa.
+- Un conjunto corregido deja de ser ciego, así que la columna **ahora** solo demuestra que nada ha empeorado.
+- Todos los conjuntos se ejecutan en la CI: una fuga o un falso positivo rompe el build.
+- Los documentos los escribió el autor de las reglas. Los documentos reales son más difíciles: escaneos, tablas pegadas como texto, apodos y erratas. **Revisa siempre la tabla antes de compartir un documento enmascarado** y marca los falsos positivos con `antifaz excluir`.
+
+## Configuración
+
+Opcionalmente, un `antifaz.json` en la carpeta donde lo ejecutes (o `-c archivo`):
+
+```json
+{
+  "always": { "ORGANIZACION": ["Proyecto Atlas"], "PERSONA": ["El Rubio"] },
+  "never": ["Hacienda"],
+  "keepPublicBodies": true,
+  "threshold": 0.5
+}
+```
+
+Las opciones son:
+- `always`: enmascara tus propios términos (clientes, proyectos, apodos) con el tipo que quieras.
+- `never`: deja términos sin enmascarar.
+- `types`: limita el enmascarado a algunos tipos.
+- `threshold` (0–1): equilibra cobertura y precisión.
+
+`ANTIFAZ_VAULT` y `ANTIFAZ_PASSPHRASE` fijan la bóveda y su frase de paso.
+
+## Seguridad y privacidad
+
+- **Seudonimización, no anonimización.** Según el RGPD (art. 4.5), los datos seudonimizados siguen siendo datos personales: la bóveda y la tabla permiten reidentificar a todo el mundo. Guárdalas como los originales y nunca las compartas ni se las des a una IA. Lo que compartes son los documentos enmascarados.
+- **Nada sale de tu equipo.** Sin llamadas de red, sin telemetría y sin descargar modelos. La página web solo escucha en 127.0.0.1 y comprueba en cada petición un token aleatorio y la cabecera `Host`.
+- **Bóveda cifrada.** Usa scrypt (N=2¹⁷) y AES-256-GCM, así que una frase de paso incorrecta da error. Se escribe de forma atómica y solo tu usuario puede leerla.
+- **Metadatos de Office.** Se borran el autor, el último editor, la empresa y el responsable de .docx, .pptx y .xlsx. El título y el asunto se enmascaran como el texto.
+- **Cadena de suministro.** Sin dependencias de ejecución; las versiones se publican desde GitHub Actions con procedencia de npm. Ver [SECURITY.md](SECURITY.md).
+
+## Limitaciones
+
+- **Solo texto.**
+  - Los PDF escaneados necesitan OCR antes (`ocrmypdf -l spa entrada.pdf salida.pdf`).
+  - No se tocan imágenes, fotos ni firmas dentro de los documentos.
+  - Los PDF se leen con `pdftotext` de poppler y se guardan como texto.
+- **Reglas y diccionarios, no un modelo.** Puede escaparse un nombre extranjero poco común que aparezca solo, sin tratamiento, etiqueta ni saludo. Sus menciones posteriores se detectan una vez está en la bóveda.
+- **Los cuasi-identificadores se quedan.** «La única cardióloga de un pueblo de 300 habitantes» puede identificar a alguien sin dar su nombre. antifaz enmascara identificadores, no cada detalle de una historia.
+- **Un nombre de pila suelto solo se enlaza dentro de su documento.** «Marta» en otro documento recibe su propio marcador, porque unirla a «Marta Gil Ruiz» sería adivinar.
+
+## Como librería
+
+```ts
+import { Masker, Vault } from "antifaz";
+
+const vault = await Vault.open("caso.vault", process.env.ANTIFAZ_PASSPHRASE ?? null);
+const masker = new Masker(vault, { never: ["Hacienda"] });
+const { text, findings } = masker.mask(documento, "demanda.txt");
+const respuesta = vault.restore(respuestaDeLaIA).text;
+await vault.save();
+```
+
+## Desarrollo
+
+```bash
+npm ci
+npm run verify   # tipos, Biome (lint + complejidad cognitiva), knip, jscpd, tests con cobertura
+npm run eval     # resultados de detección; -- --show imprime cada caso enmascarado
+npm run lexicon -- <carpeta con los CSV del INE>   # regenera src/lexicon/ine.ts
+```
+
+Los nombres y apellidos proceden del INE (Instituto Nacional de Estadística), *Nombres y apellidos
+más frecuentes*, Padrón continuo.
+
+## Licencia
+
+[MIT](LICENSE) © Oscar Vinueza

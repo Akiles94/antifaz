@@ -1,0 +1,9 @@
+{
+  "always": {
+    "ORGANIZACION": ["Proyecto Atlas", "Cliente Estrella"],
+    "PERSONA": ["El Rubio"]
+  },
+  "never": ["Hacienda", "Seguridad Social"],
+  "keepPublicBodies": true,
+  "threshold": 0.5
+}

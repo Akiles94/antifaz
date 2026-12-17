@@ -17,6 +17,12 @@ describe("crypto", () => {
     expect(sealed.toString("latin1")).not.toContain("secreto");
     expect(decrypt(sealed, "clave buena").toString()).toBe("secreto");
     expect(() => decrypt(sealed, "clave mala")).toThrow(VaultError);
+    // A vault edited to carry a 4-byte tag is refused before any decryption.
+    const text = sealed.toString("latin1");
+    const tag = /"tag":"([^"]+)"/u.exec(text)?.[1] ?? "";
+    const short = Buffer.from(tag, "base64").subarray(0, 4).toString("base64");
+    const forged = Buffer.from(text.replace(tag, short), "latin1");
+    expect(() => decrypt(forged, "clave buena")).toThrow(VaultError);
   });
 });
 

@@ -13,6 +13,8 @@ function key(passphrase: string, salt: Buffer): Buffer {
   return scryptSync(passphrase.normalize("NFC"), salt, 32, SCRYPT);
 }
 
+const TAG_LENGTH = 16;
+
 export function isEncrypted(data: Buffer): boolean {
   return data.subarray(0, MAGIC.length).toString("utf8") === MAGIC;
 }
@@ -20,7 +22,9 @@ export function isEncrypted(data: Buffer): boolean {
 export function encrypt(plain: Buffer, passphrase: string): Buffer {
   const salt = randomBytes(16);
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key(passphrase, salt), iv);
+  const cipher = createCipheriv("aes-256-gcm", key(passphrase, salt), iv, {
+    authTagLength: TAG_LENGTH,
+  });
   const body = Buffer.concat([cipher.update(plain), cipher.final()]);
   const header = {
     kdf: "scrypt",
@@ -40,12 +44,16 @@ export function decrypt(data: Buffer, passphrase: string): Buffer {
   const newline = rest.indexOf(10);
   const header = JSON.parse(rest.subarray(0, newline).toString("utf8")) as Record<string, string>;
   const salt = Buffer.from(header.salt ?? "", "base64");
+  // The tag length is fixed: a vault edited to carry a shorter tag is rejected, not half-checked.
+  const tag = Buffer.from(header.tag ?? "", "base64");
+  if (tag.length !== TAG_LENGTH) throw new VaultError("Wrong passphrase, or the vault is damaged.");
   const decipher = createDecipheriv(
     "aes-256-gcm",
     key(passphrase, salt),
     Buffer.from(header.iv ?? "", "base64"),
+    { authTagLength: TAG_LENGTH },
   );
-  decipher.setAuthTag(Buffer.from(header.tag ?? "", "base64"));
+  decipher.setAuthTag(tag);
   try {
     return Buffer.concat([decipher.update(rest.subarray(newline + 1)), decipher.final()]);
   } catch {

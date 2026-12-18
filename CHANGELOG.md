@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Breaking:** the default output folders are now in English: `masked` (was `enmascarados`) for
+  `mask` and `restored` (was `restaurados`) for `unmask`. Restored single files end in
+  `.restored` (was `.restaurado`): `chat.md` → `restored/chat.restored.md`. `-o` still sets any
+  folder you want.
+- Docs: new "How restoring works" section (README and README.es): antifaz reads the markers and
+  looks them up in the vault, so the same vault has to be used to restore.
+
 ## 0.2.0 — 2026-12-18
 
 Work with an AI on a folder, and restore everything it makes.

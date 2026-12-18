@@ -52,11 +52,11 @@ describe("antifaz CLI", () => {
     const run = await antifaz(["anonimizar", "docs", "-t", "tabla.csv"]);
     expect(run.code).toBe(0);
     expect(run.stdout).toContain("Table: tabla.csv");
-    const contrato = await readFile(join(dir, "enmascarados", "contrato.txt"), "utf8");
-    const chat = await readFile(join(dir, "enmascarados", "chat.md"), "utf8");
+    const contrato = await readFile(join(dir, "masked", "contrato.txt"), "utf8");
+    const chat = await readFile(join(dir, "masked", "chat.md"), "utf8");
     expect(contrato).toBe("Arrendataria: [PERSONA_1], NIE [NIE_1], tel. [TELEFONO_1].");
     expect(chat).toBe("[PERSONA_1] dice que pagará. Llamar al [TELEFONO_1].");
-    const word = readZip(await readFile(join(dir, "enmascarados", "informe.docx")));
+    const word = readZip(await readFile(join(dir, "masked", "informe.docx")));
     expect(word.find((e) => e.name === "word/document.xml")?.data.toString()).not.toContain(
       "Cordero",
     );
@@ -68,8 +68,8 @@ describe("antifaz CLI", () => {
     const answer = await antifaz(["unmask"], "Recomiendo enviar burofax a [PERSONA_1] (NIE_1).");
     expect(answer.stdout).toBe("Recomiendo enviar burofax a Ioana Popescu (X1234567L).");
 
-    await antifaz(["restaurar", join("enmascarados", "chat.md")]);
-    expect(await readFile(join(dir, "restaurados", "chat.restaurado.md"), "utf8")).toBe(
+    await antifaz(["restaurar", join("masked", "chat.md")]);
+    expect(await readFile(join(dir, "restored", "chat.restored.md"), "utf8")).toBe(
       "Ioana Popescu dice que pagará. Llamar al 612-34-56-78.",
     );
   });
@@ -193,7 +193,7 @@ describe("antifaz CLI", () => {
         mode: "unmask",
         data: Buffer.from("Para [PERSONA_1] y [PERSONA_9]").toString("base64"),
       });
-      expect(back.name).toBe("informe_Ioana Popescu.restaurado.md");
+      expect(back.name).toBe("informe_Ioana Popescu.restored.md");
       expect(Buffer.from(back.data, "base64").toString()).toBe("Para Ioana Popescu y [PERSONA_9]");
       expect(back.summary).toContain("[PERSONA_9]");
       expect((await api("/api/nada", {})).error).toBeTruthy();

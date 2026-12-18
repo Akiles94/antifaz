@@ -39,7 +39,7 @@ siguiente documento. Cuando la IA responda *«enviad un burofax a [ORGANIZACION_
 Necesita Node 24. Funciona en Windows, macOS y Linux.
 
 ```bash
-npx antifaz anonimizar ./expediente -t tabla.xlsx   # enmascara todo en ./enmascarados y crea la tabla
+npx antifaz anonimizar ./expediente -t tabla.xlsx   # enmascara todo en ./masked y crea la tabla
 npx antifaz restaurar respuesta.txt                 # devuelve los datos reales a la respuesta de la IA
 npx antifaz web                                     # lo mismo en una página local, sin terminal
 ```
@@ -55,6 +55,31 @@ bóveda para todos los documentos de un asunto y los marcadores serán los mismo
 | Ver o exportar la tabla | `antifaz tabla` · `antifaz tabla -o tabla.xlsx` (.csv .html .md .json) |
 | Marcar un falso positivo | `antifaz excluir PERSONA_7` |
 | Enmascarar siempre un cliente o proyecto | `antifaz agregar "Proyecto Atlas" --type PROYECTO` |
+
+## Cómo se restaura
+
+antifaz no necesita saber de qué documento viene un texto, ni siquiera que estuviera enmascarado.
+Lee los **marcadores**:
+
+1. **Al enmascarar**, cada dato sensible recibe un marcador (`[PERSONA_1]`) y el par *marcador →
+   valor real* se guarda en la bóveda (`antifaz.vault`, cifrada). La bóveda es la única memoria.
+2. **Al restaurar** (`restaurar`), antifaz recorre un texto (la respuesta de la IA, un archivo
+   enmascarado, un archivo que la IA haya creado) buscando cadenas con forma de marcador: un tipo
+   conocido y un número, como `[PERSONA_1]`, `PERSONA_1` o `[PERSONA 1]`. Busca cada una en la
+   bóveda y escribe el valor real en su lugar. Todo lo demás se deja exactamente como está.
+3. **Los nombres de archivos y carpetas** se restauran igual (`Contrato PERSONA_1.docx`).
+
+De ahí se deduce:
+
+- **Restaura con la misma bóveda (y la misma frase de paso) con la que enmascaraste.** Los números
+  solo significan algo dentro de una bóveda: con otra, `[PERSONA_1]` sería otra persona. Usa una
+  bóveda por asunto.
+- **Un marcador con buena pinta que no está en la bóveda** (`[PERSONA_9]`, inventado por la IA) se
+  deja como está y se lista. antifaz nunca adivina.
+- **Dónde queda el resultado.** `antifaz anonimizar` escribe en `./masked` y `antifaz restaurar` en
+  `./restored` (`-o` lo cambia). `antifaz restaurar respuesta.md` escribe
+  `./restored/respuesta.restored.md`; `antifaz restaurar -` lee de la entrada estándar y escribe
+  por la salida estándar. El archivo que restauras no se modifica nunca.
 
 ## Trabajar con una IA sobre una carpeta
 

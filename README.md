@@ -38,7 +38,7 @@ document you mask. When the AI answers *"send a burofax to [ORGANIZACION_1] on b
 Requires Node 24. Works on Windows, macOS and Linux.
 
 ```bash
-npx antifaz mask ./expediente -t tabla.xlsx   # masks every file into ./enmascarados, plus the table
+npx antifaz mask ./expediente -t tabla.xlsx   # masks every file into ./masked, plus the table
 npx antifaz unmask respuesta.txt              # puts the real values back into the AI's answer
 npx antifaz ui                                # the same in a local web page (Spanish), for non-developers
 ```
@@ -57,6 +57,29 @@ for every document of a case and the markers stay the same in all of them.
 
 Every command has a Spanish alias: `anonimizar`, `texto`, `restaurar`, `tabla`, `excluir`,
 `agregar`, `web`.
+
+## How restoring works
+
+antifaz does not need to know which document a text came from, or even that it was masked. It
+reads the **markers**:
+
+1. **Masking** gives every sensitive value a marker (`[PERSONA_1]`) and saves the pair *marker →
+   real value* in the vault (`antifaz.vault`, encrypted). The vault is the only memory.
+2. **Restoring** (`unmask`) scans a text (the AI's answer, a masked file, a file the AI created)
+   for strings shaped like a marker: a known type and a number, such as `[PERSONA_1]`, `PERSONA_1`
+   or `[PERSONA 1]`. It looks each one up in the vault and writes the real value in its place.
+   Everything else is left exactly as it is.
+3. **File and folder names** are restored the same way (`Contrato PERSONA_1.docx`).
+
+What follows from it:
+
+- **Restore with the same vault (and passphrase) you masked with.** The numbers only mean something
+  inside one vault: another vault gives `[PERSONA_1]` to somebody else. Use one vault per case.
+- **A marker that looks right but is not in the vault** (`[PERSONA_9]`, made up by the AI) is left
+  as it is and listed. antifaz never guesses.
+- **Where the output goes.** `antifaz mask` writes to `./masked` and `antifaz unmask` to `./restored`
+  (`-o` changes it). `antifaz unmask respuesta.md` writes `./restored/respuesta.restored.md`;
+  `antifaz unmask -` reads stdin and prints to stdout. The file you restore is never modified.
 
 ## Work with an AI on a folder
 

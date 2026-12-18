@@ -148,7 +148,7 @@ const io: Io = {
 async function mask(paths: string[], flags: Flags): Promise<void> {
   const vault = await openVault(flags);
   const masker = new Masker(vault, await loadOptions(flags));
-  const out = typeof flags.out === "string" ? flags.out : "enmascarados";
+  const out = typeof flags.out === "string" ? flags.out : "masked";
   const guide = typeof flags.guide === "string" ? flags.guide : GUIDE_FILE;
   const { jobs, folders, skipped } = await collectJobs(paths, out, guide, io);
   if (jobs.length === 0) throw new Error("No supported files to mask.");
@@ -184,7 +184,7 @@ async function unmask(paths: string[], flags: Flags): Promise<void> {
       io.warn(`\n! Markers not in the vault, left as they are: ${unknown.join(" ")}`);
     return;
   }
-  const out = typeof flags.out === "string" ? flags.out : "restaurados";
+  const out = typeof flags.out === "string" ? flags.out : "restored";
   const results: Restored[] = [];
   for (const path of paths) {
     const s = await stat(path).catch(() => null);

@@ -226,7 +226,7 @@ describe("restoring a folder", () => {
   it("restores a single file and restores the folder names too", async () => {
     await put("s/informe_PERSONA_1.antifaz.md", "[PERSONA_1]");
     const name = restoredName(vault, "s/informe_PERSONA_1.antifaz.md");
-    expect(name).toBe("informe_Marta Gil Ruiz.restaurado.md");
+    expect(name).toBe("informe_Marta Gil Ruiz.restored.md");
     const r = await restoreFile(
       vault,
       join(root, "s", "informe_PERSONA_1.antifaz.md"),

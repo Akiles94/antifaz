@@ -212,11 +212,11 @@ export interface Restored {
   copied?: string;
 }
 
-/** "informe_PERSONA_1.antifaz.docx" → "informe_Ioana Popescu.restaurado.docx" */
+/** "informe_PERSONA_1.antifaz.docx" → "informe_Ioana Popescu.restored.docx" */
 export function restoredName(vault: Vault, file: string): string {
   const ext = extname(file);
   const stem = basename(file, ext).replace(/\.antifaz$/u, "");
-  return `${vault.restoreName(stem)}.restaurado${ext}`;
+  return `${vault.restoreName(stem)}.restored${ext}`;
 }
 
 /** Does this file start with the guide antifaz wrote for the AI? */

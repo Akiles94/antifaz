@@ -6,6 +6,10 @@
   `mask` and `restored` (was `restaurados`) for `unmask`. Restored single files end in
   `.restored` (was `.restaurado`): `chat.md` → `restored/chat.restored.md`. `-o` still sets any
   folder you want.
+- Restoring a folder with the wrong vault no longer goes unnoticed. Every vault has a random id
+  (older vaults get one the next time they are saved), `ANTIFAZ.md` carries it in a comment, and
+  `unmask` on a folder stops if the guide says another vault masked it. `--force` restores anyway.
+  `mask` prints the id. Single files and pasted text carry no id and are not checked.
 - Docs: new "How restoring works" section (README and README.es): antifaz reads the markers and
   looks them up in the vault, so the same vault has to be used to restore.
 

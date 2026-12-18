@@ -1,6 +1,7 @@
 // The vault: the equivalence table between real values and markers, kept across documents and
 // sessions so the same person always gets the same marker, and stored encrypted.
 
+import { randomBytes } from "node:crypto";
 import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { ENTITY_TYPES } from "../detect/finding.ts";
@@ -25,6 +26,8 @@ export interface Entity {
 
 interface VaultData {
   version: 1;
+  /** Random, tells vaults apart: masked folders carry it so a restore can spot the wrong vault. */
+  id: string;
   counters: Record<string, number>;
   entities: Entity[];
   /** Terms the user marked as never sensitive. */
@@ -58,7 +61,14 @@ function worthSearching(
 const AMBIGUOUS = "ambigua: una sola palabra que coincide con varias personas";
 
 export class Vault {
-  private data: VaultData = { version: 1, counters: {}, entities: [], never: [], always: {} };
+  private data: VaultData = {
+    version: 1,
+    id: randomBytes(6).toString("hex"),
+    counters: {},
+    entities: [],
+    never: [],
+    always: {},
+  };
   private byKey = new Map<string, number>();
   private markers = new Map<string, Entity>();
   private indexed = -1;
@@ -86,6 +96,8 @@ export class Vault {
     const stored = JSON.parse(raw.toString("utf8")) as Partial<VaultData>;
     vault.data = {
       version: 1,
+      // Vaults from before ids existed get one now, saved with the next write.
+      id: stored.id ?? vault.data.id,
       counters: stored.counters ?? {},
       entities: stored.entities ?? [],
       never: stored.never ?? [],
@@ -107,6 +119,9 @@ export class Vault {
     await chmod(this.path, 0o600).catch(() => undefined);
   }
 
+  get id(): string {
+    return this.data.id;
+  }
   get entities(): readonly Entity[] {
     return this.data.entities;
   }

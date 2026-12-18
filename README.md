@@ -75,6 +75,9 @@ What follows from it:
 
 - **Restore with the same vault (and passphrase) you masked with.** The numbers only mean something
   inside one vault: another vault gives `[PERSONA_1]` to somebody else. Use one vault per case.
+  For a folder, antifaz checks it: every vault has a random id, `ANTIFAZ.md` carries it, and
+  `unmask` stops if the folder was masked with another vault (`--force` restores anyway). A single
+  file or pasted text carries no id, so there nothing can warn you: keep the right vault at hand.
 - **A marker that looks right but is not in the vault** (`[PERSONA_9]`, made up by the AI) is left
   as it is and listed. antifaz never guesses.
 - **Where the output goes.** `antifaz mask` writes to `./masked` and `antifaz unmask` to `./restored`

@@ -6,7 +6,7 @@ import { Masker } from "../engine/masker.ts";
 import { docxOf } from "../formats/testing/fixtures.ts";
 import { readZip } from "../formats/zip.ts";
 import { Vault } from "../vault/vault.ts";
-import { GUIDE_MARK, guideText } from "./guide.ts";
+import { GUIDE_MARK, guideText, guideVaultId } from "./guide.ts";
 import {
   collectJobs,
   type Io,
@@ -15,6 +15,7 @@ import {
   restoredName,
   restoreFile,
   restoreFolder,
+  WrongVaultError,
   walk,
 } from "./tree.ts";
 
@@ -237,6 +238,37 @@ describe("restoring a folder", () => {
     await put("r-ia/PERSONA_1 caso/a.txt", "[PERSONA_1]");
     const again = await restoreFolder(vault, ia, join(root, "r-final-3"), io);
     expect(again.some((x) => x.target.includes("Marta Gil Ruiz caso"))).toBe(true);
+  });
+});
+
+describe("restoring with a vault that did not mask the folder", () => {
+  it("stops unless forced, and has nothing to compare in guides from before ids", async () => {
+    const masking = new Vault();
+    masking.register("PERSONA", "Ioana Popescu");
+    const other = new Vault();
+    other.register("PERSONA", "Marta Gil Ruiz");
+    await put("wv/ANTIFAZ.md", guideText(masking, new Set()));
+    await put("wv/nota.txt", "Para [PERSONA_1].");
+    const from = join(root, "wv");
+    expect(guideVaultId(guideText(masking, new Set()))).toBe(masking.id);
+
+    await expect(restoreFolder(other, from, join(root, "wv-out"), io)).rejects.toThrow(
+      WrongVaultError,
+    );
+    await expect(readFile(join(root, "wv-out", "nota.txt"))).rejects.toThrow();
+
+    lines.length = 0;
+    await restoreFolder(other, from, join(root, "wv-force"), io, true);
+    expect(lines.join("\n")).toContain("another vault");
+    expect(await text("wv-force", "nota.txt")).toBe("Para Marta Gil Ruiz.");
+
+    await restoreFolder(masking, from, join(root, "wv-ok"), io);
+    expect(await text("wv-ok", "nota.txt")).toBe("Para Ioana Popescu.");
+
+    await put("old/ANTIFAZ.md", `${GUIDE_MARK}\n# Cómo trabajar\n`);
+    await put("old/nota.txt", "Para [PERSONA_1].");
+    await restoreFolder(other, join(root, "old"), join(root, "old-out"), io);
+    expect(await text("old-out", "nota.txt")).toBe("Para Marta Gil Ruiz.");
   });
 });
 

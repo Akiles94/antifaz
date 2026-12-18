@@ -47,6 +47,7 @@ Options:
   -c, --config <file>    JSON config (default: ./antifaz.json if present)
       --guide <name>     with mask on a folder: instructions for the AI (default ANTIFAZ.md)
       --no-guide         do not write them
+      --force            with unmask on a folder: restore even if another vault masked it
       --type <TYPE>      with add: marker type (default ORGANIZACION)
       --no-encrypt       keep the vault in plain JSON (tests only)
       --port <n>         with ui (default 8765)
@@ -160,7 +161,7 @@ async function mask(paths: string[], flags: Flags): Promise<void> {
     io.warn(
       `\nNot copied, antifaz cannot mask them: ${[...skipped].map(([e, n]) => `${e} ×${n}`).join(", ")}`,
     );
-  io.log(`\nVault: ${vault.path} (${vault.entities.length} entities)`);
+  io.log(`\nVault: ${vault.path} (${vault.entities.length} entities, id ${vault.id})`);
   if (typeof flags.table === "string") io.log(`Table: ${await exportTable(vault, flags.table)}`);
   if (folders > 0 && !flags["no-guide"])
     io.log(`Tell your AI tool to read ${join(out, guide)} first.`);
@@ -189,7 +190,8 @@ async function unmask(paths: string[], flags: Flags): Promise<void> {
   for (const path of paths) {
     const s = await stat(path).catch(() => null);
     if (!s) io.warn(`  ! not found: ${path}`);
-    else if (s.isDirectory()) results.push(...(await restoreFolder(vault, path, out, io)));
+    else if (s.isDirectory())
+      results.push(...(await restoreFolder(vault, path, out, io, flags.force === true)));
     else results.push(await restoreFile(vault, path, join(out, restoredName(vault, path))));
   }
   reportRestored(results, io);
@@ -223,6 +225,7 @@ async function run(argv: string[]): Promise<void> {
       type: { type: "string", default: "ORGANIZACION" },
       guide: { type: "string" },
       "no-guide": { type: "boolean" },
+      force: { type: "boolean" },
       "no-encrypt": { type: "boolean" },
       port: { type: "string", default: "8765" },
       help: { type: "boolean", short: "h" },

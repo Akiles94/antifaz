@@ -73,7 +73,10 @@ De ahí se deduce:
 
 - **Restaura con la misma bóveda (y la misma frase de paso) con la que enmascaraste.** Los números
   solo significan algo dentro de una bóveda: con otra, `[PERSONA_1]` sería otra persona. Usa una
-  bóveda por asunto.
+  bóveda por asunto. Con una carpeta, antifaz lo comprueba: cada bóveda tiene un identificador
+  aleatorio, `ANTIFAZ.md` lo lleva anotado y `restaurar` se detiene si la carpeta se enmascaró con
+  otra bóveda (`--force` restaura igualmente). Un archivo suelto o un texto pegado no llevan
+  identificador, así que ahí nada puede avisarte: ten a mano la bóveda correcta.
 - **Un marcador con buena pinta que no está en la bóveda** (`[PERSONA_9]`, inventado por la IA) se
   deja como está y se lista. antifaz nunca adivina.
 - **Dónde queda el resultado.** `antifaz anonimizar` escribe en `./masked` y `antifaz restaurar` en

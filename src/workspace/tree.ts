@@ -14,7 +14,7 @@ import {
   SUPPORTED,
 } from "../formats/files.ts";
 import { applyReplacements, type Vault } from "../vault/vault.ts";
-import { GUIDE_MARK } from "./guide.ts";
+import { GUIDE_MARK, guideVaultId } from "./guide.ts";
 
 export interface Io {
   log(line: string): void;
@@ -219,10 +219,29 @@ export function restoredName(vault: Vault, file: string): string {
   return `${vault.restoreName(stem)}.restored${ext}`;
 }
 
-/** Does this file start with the guide antifaz wrote for the AI? */
-async function isGuide(path: string): Promise<boolean> {
-  if (extname(path).toLowerCase() !== ".md") return false;
-  return (await readFile(path, "utf8").catch(() => "")).startsWith(GUIDE_MARK);
+/** The text of the guide antifaz wrote for the AI, or null if this file is not one. */
+async function readGuide(path: string): Promise<string | null> {
+  if (extname(path).toLowerCase() !== ".md") return null;
+  const text = await readFile(path, "utf8").catch(() => "");
+  return text.startsWith(GUIDE_MARK) ? text : null;
+}
+
+/** Restoring with a vault other than the one that masked the folder. */
+export class WrongVaultError extends Error {}
+
+/**
+ * The guides in a masked folder say which vault masked it. Another vault would restore every
+ * marker to somebody else, with no error, so that stops here unless the user insists.
+ */
+function checkVault(vault: Vault, ids: ReadonlySet<string>, force: boolean, io: Io): void {
+  const others = [...ids].filter((id) => id !== vault.id);
+  if (others.length === 0) return;
+  const message =
+    `This folder was masked with another vault (id ${others.join(", ")}); the one in use is ${vault.id}. ` +
+    "With it, every marker would come back as somebody else. Use the vault you masked with (-v file)" +
+    ", or --force to restore anyway.";
+  if (!force) throw new WrongVaultError(message);
+  io.warn(`  ! ${message} Restoring anyway (--force).`);
 }
 
 /** Restores one file to `target`; anything that is not text or Office is copied as it is. */
@@ -254,11 +273,23 @@ export async function restoreFolder(
   root: string,
   out: string,
   io: Io,
+  force = false,
 ): Promise<Restored[]> {
   const results: Restored[] = [];
-  for (const rel of await walk(root, [out])) {
+  const files = await walk(root, [out]);
+  const guides = new Set<string>();
+  const ids = new Set<string>();
+  for (const rel of files) {
+    const guide = await readGuide(join(root, rel));
+    if (guide === null) continue;
+    guides.add(rel);
+    const id = guideVaultId(guide);
+    if (id) ids.add(id);
+  }
+  checkVault(vault, ids, force, io);
+  for (const rel of files) {
     const source = join(root, rel);
-    if (extname(rel).toLowerCase() === ".vault" || (await isGuide(source))) continue;
+    if (extname(rel).toLowerCase() === ".vault" || guides.has(rel)) continue;
     const parts = rel.split(sep).map((p) => vault.restoreName(p));
     const last = (parts.pop() ?? "").replace(/\.antifaz(?=\.[^.]+$)/u, "");
     const target = join(out, ...parts, last);

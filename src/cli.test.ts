@@ -133,6 +133,27 @@ describe("antifaz CLI", () => {
     await expect(readFile(join(dir, "caso-ia", "ANTIFAZ.md"))).rejects.toThrow();
   });
 
+  it("refuses to restore a folder with another vault unless --force", async () => {
+    await mkdir(join(dir, "wv"));
+    await writeFile(join(dir, "wv", "a.txt"), "Escribe a Ioana Popescu.");
+    const first = await antifaz(["anonimizar", "wv", "-o", "wv-ia", "-v", "uno.vault"]);
+    expect(first.stdout).toMatch(/id [0-9a-f]{12}/u);
+    await writeFile(join(dir, "otra.txt"), "Escribe a Marta Gil Ruiz.");
+    await antifaz(["anonimizar", "otra.txt", "-o", "otra-ia", "-v", "dos.vault"]);
+
+    const wrong = await antifaz(["restaurar", "wv-ia", "-o", "wv-out", "-v", "dos.vault"]);
+    expect(wrong.code).toBe(1);
+    expect(wrong.stderr).toContain("another vault");
+    await expect(readFile(join(dir, "wv-out", "a.txt"))).rejects.toThrow();
+
+    const forced = await antifaz(["unmask", "wv-ia", "-o", "wv-out", "-v", "dos.vault", "--force"]);
+    expect(forced.code).toBe(0);
+    expect(await readFile(join(dir, "wv-out", "a.txt"), "utf8")).toBe("Escribe a Marta Gil Ruiz.");
+
+    await antifaz(["restaurar", "wv-ia", "-o", "wv-ok", "-v", "uno.vault"]);
+    expect(await readFile(join(dir, "wv-ok", "a.txt"), "utf8")).toBe("Escribe a Ioana Popescu.");
+  });
+
   it("masks stdin, adds terms, excludes false positives and lists the table", async () => {
     await antifaz(["add", "Operación Tritón", "--type", "proyecto"]);
     const masked = await antifaz(["texto"], "La Operación Tritón la lleva Ioana Popescu.");

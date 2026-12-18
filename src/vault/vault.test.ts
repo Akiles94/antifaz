@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -54,6 +54,22 @@ describe("Vault", () => {
     expect(again.entities.map((e) => e.marker)).toEqual(["[PERSONA_1]", "[DNI_1]"]);
     await expect(Vault.open(path, "otra")).rejects.toThrow(VaultError);
     await expect(Vault.open(path, null)).rejects.toThrow(VaultError);
+  });
+
+  it("gives every vault an id that survives saving and opening", async () => {
+    const path = join(dir, "id.vault");
+    const v = await Vault.open(path, "pass");
+    expect(v.id).toMatch(/^[0-9a-f]{12}$/u);
+    await v.save();
+    expect((await Vault.open(path, "pass")).id).toBe(v.id);
+    expect(new Vault().id).not.toBe(new Vault().id);
+  });
+
+  it("gives an id to a vault written before ids existed", async () => {
+    const path = join(dir, "old.vault");
+    const old = { version: 1, counters: {}, entities: [], never: [], always: {} };
+    await writeFile(path, JSON.stringify(old));
+    expect((await Vault.open(path, null)).id).toMatch(/^[0-9a-f]{12}$/u);
   });
 
   it("can be saved in plain JSON", async () => {

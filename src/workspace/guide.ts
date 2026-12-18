@@ -8,6 +8,14 @@ import type { Vault } from "../vault/vault.ts";
 /** First line of the guide: how a restore recognises it and does not copy it into the result. */
 export const GUIDE_MARK = "<!-- antifaz:guide -->";
 
+/** The vault that masked this folder, as a comment: a restore checks it is the same vault. */
+const VAULT_LINE = /^<!-- antifaz:vault ([0-9a-f]+) -->$/mu;
+
+/** The vault id a guide carries, or null in guides from before ids existed. */
+export function guideVaultId(text: string): string | null {
+  return VAULT_LINE.exec(text)?.[1] ?? null;
+}
+
 /** "PERSONA ×7, DNI ×3": the markers that appear in these documents, by type. */
 function inventory(vault: Vault, documents: ReadonlySet<string>): string {
   const byType = new Map<string, number>();
@@ -20,6 +28,7 @@ function inventory(vault: Vault, documents: ReadonlySet<string>): string {
 
 export function guideText(vault: Vault, documents: ReadonlySet<string>): string {
   return `${GUIDE_MARK}
+<!-- antifaz:vault ${vault.id} -->
 # Cómo trabajar con esta carpeta (antifaz)
 
 Los documentos de esta carpeta están **seudonimizados**: los datos personales se han sustituido por

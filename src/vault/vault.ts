@@ -3,9 +3,11 @@
 
 import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { ENTITY_TYPES } from "../detect/finding.ts";
 import { normalize } from "../text.ts";
 import { decrypt, encrypt, isEncrypted, VaultError } from "./crypto.ts";
 import { derivedVariants, entityKey, nameTokens } from "./keys.ts";
+import { escapeFor, findMarkers, type Mode } from "./markers.ts";
 
 export interface Entity {
   id: number;
@@ -58,6 +60,8 @@ const AMBIGUOUS = "ambigua: una sola palabra que coincide con varias personas";
 export class Vault {
   private data: VaultData = { version: 1, counters: {}, entities: [], never: [], always: {} };
   private byKey = new Map<string, number>();
+  private markers = new Map<string, Entity>();
+  private indexed = -1;
   readonly path: string | null;
   private readonly passphrase: string | null;
 
@@ -145,18 +149,19 @@ export class Vault {
   /**
    * The person a new name refers to, if exactly one known person matches it: "María López" is
    * "María Fernanda López Torres". A single word ("López") is only linked within the same document,
-   * because across documents it would be a guess.
+   * because across documents it would be a guess; that holds when the single word is the one
+   * already in the vault, too.
    */
   private linkPerson(value: string, document: string): Entity | undefined {
     const tokens = new Set(nameTokens(value));
     if (tokens.size === 0) return undefined;
     const scored = this.data.entities
       .filter((e) => e.type === "PERSONA" && e.note !== EXCLUDED)
-      .filter((e) => tokens.size > 1 || document in e.documents)
-      .map((e) => ({
-        e,
-        score: sharedTokens(tokens, new Set([e.value, ...e.variants].flatMap(nameTokens))),
-      }))
+      .map((e) => ({ e, known: new Set([e.value, ...e.variants].flatMap(nameTokens)) }))
+      // Whichever of the two names has one word only is linked within a document, never across
+      // documents, and whichever comes first: "Marta" and "Marta Gil Ruiz" may be two people.
+      .filter(({ e, known }) => Math.min(tokens.size, known.size) > 1 || document in e.documents)
+      .map(({ e, known }) => ({ e, score: sharedTokens(tokens, known) }))
       .filter((x) => x.score > 0);
     const best = Math.max(0, ...scored.map((x) => x.score));
     const top = scored.filter((x) => x.score === best);
@@ -164,14 +169,17 @@ export class Vault {
   }
 
   /**
-   * The entity already indexed under this value. "Marta" alone only maps to "Marta Gil Ruiz" in a
-   * document where she appeared; elsewhere it could be any Marta.
+   * The entity already indexed under this value. A single word ("Marta") first means the person
+   * with that word who appears in this same document; only then a namesake elsewhere, and never
+   * "Marta Gil Ruiz" from another document.
    */
   private known(type: string, value: string, document: string): Entity | undefined {
     const id = this.byKey.get(`${type}|${entityKey(type, value)}`);
     const e = id === undefined ? undefined : this.data.entities[id];
-    if (!e || type !== "PERSONA" || nameTokens(value).length > 1) return e;
-    if (nameTokens(e.value).length === 1 || document in e.documents) return e;
+    if (type !== "PERSONA" || nameTokens(value).length > 1) return e;
+    const here = this.linkPerson(value, document);
+    if (here) return here;
+    if (!e || nameTokens(e.value).length === 1 || document in e.documents) return e;
     const key = entityKey(type, value);
     return this.data.entities.find(
       (o) =>
@@ -253,7 +261,16 @@ export class Vault {
       .trim()
       .replace(/^\[|\]$/gu, "")
       .toUpperCase();
-    return this.data.entities.find((e) => e.marker === `[${m}]`);
+    return this.markerIndex().get(`[${m}]`);
+  }
+
+  /** Marker → entity, rebuilt only when entities were added. */
+  private markerIndex(): Map<string, Entity> {
+    if (this.indexed !== this.data.entities.length) {
+      this.markers = new Map(this.data.entities.map((e) => [e.marker, e]));
+      this.indexed = this.data.entities.length;
+    }
+    return this.markers;
   }
 
   /** Marks a false positive: its values are never masked again. */
@@ -272,30 +289,60 @@ export class Vault {
     this.data.always[type.toUpperCase()] = list;
   }
 
-  /** Positions of every marker in `text` and the real value each one stands for. */
-  restorations(text: string): Array<[number, number, string]> {
-    const types = [...new Set(this.data.entities.map((e) => e.type))].sort(
-      (a, b) => b.length - a.length,
-    );
-    if (types.length === 0) return [];
-    const t = types.join("|");
-    // AIs sometimes drop the brackets: "PERSONA_1" is restored too.
-    const re = new RegExp(
-      `\\[\\s*(${t})_(\\d+)\\s*\\]|(?<![\\p{L}\\p{N}_\\[])(${t})_(\\d+)(?![\\p{L}\\p{N}_\\]])`,
-      "gu",
-    );
-    const out: Array<[number, number, string]> = [];
-    for (const m of text.matchAll(re)) {
-      const e = this.byMarker(`${m[1] ?? m[3]}_${m[2] ?? m[4]}`);
-      if (e) out.push([m.index ?? 0, (m.index ?? 0) + m[0].length, e.value]);
+  /** Every marker type that can appear: the built-in ones and any the user added. */
+  private markerTypes(): string[] {
+    return [...new Set([...ENTITY_TYPES, ...this.data.entities.map((e) => e.type)])];
+  }
+
+  /**
+   * The markers in `text`, as the real values they stand for, plus the markers that look like
+   * ours but are not in this vault ("[PERSONA_9]": the AI made it up).
+   */
+  scan(
+    text: string,
+    mode: Mode = "prose",
+  ): { reps: Array<[number, number, string]>; unknown: string[] } {
+    const reps: Array<[number, number, string]> = [];
+    const unknown = new Set<string>();
+    for (const m of findMarkers(text, this.markerTypes(), mode)) {
+      const e = this.markerIndex().get(m.marker);
+      if (e) reps.push([m.start, m.end, escapeFor(mode, e.value, text, m.start)]);
+      else unknown.add(m.marker);
     }
-    return out;
+    return { reps, unknown: [...unknown] };
+  }
+
+  /** Positions of every marker in `text` and the real value each one stands for. */
+  restorations(text: string, mode: Mode = "prose"): Array<[number, number, string]> {
+    return this.scan(text, mode).reps;
   }
 
   /** The text with every marker replaced by its real value. */
-  restore(text: string): { text: string; count: number } {
-    const reps = this.restorations(text);
-    return { text: applyReplacements(text, reps), count: reps.length };
+  restore(text: string, mode: Mode = "prose"): { text: string; count: number; unknown: string[] } {
+    const { reps, unknown } = this.scan(text, mode);
+    return { text: applyReplacements(text, reps), count: reps.length, unknown };
+  }
+
+  /** A file or folder name with its markers replaced ("informe_PERSONA_1.docx"). */
+  restoreName(name: string): string {
+    return this.restore(name, "name").text;
+  }
+
+  /** How many times each entity was replaced in each document, to put back later. */
+  snapshotCounts(): Array<Record<string, number>> {
+    return this.data.entities.map((e) => ({ ...e.documents }));
+  }
+
+  /**
+   * Back to the counts of a snapshot. An entity keeps the documents it appeared in (a one-word name
+   * is only linked within them) but its counts start again: a first pass that only learns names
+   * must not count twice.
+   */
+  resetCounts(snapshot: ReadonlyArray<Record<string, number>>): void {
+    for (const e of this.data.entities) {
+      for (const document of Object.keys(e.documents))
+        e.documents[document] = snapshot[e.id]?.[document] ?? 0;
+    }
   }
 }
 

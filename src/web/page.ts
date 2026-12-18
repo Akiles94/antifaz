@@ -39,7 +39,7 @@ const T=${JSON.stringify(token)};const $=(id)=>document.getElementById(id);
 async function api(r,d){const x=await fetch("/api/"+r+"?t="+T,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d||{})});const j=await x.json();if(j.error)throw new Error(j.error);return j}
 document.querySelectorAll("nav button").forEach((b)=>b.onclick=()=>{document.querySelectorAll("nav button,section").forEach((e)=>e.classList.remove("on"));b.classList.add("on");$(b.dataset.s).classList.add("on");if(b.dataset.s==="s4")table()});
 $("bMask").onclick=async()=>{$("mMask").textContent="Procesando…";try{const j=await api("mask",{text:$("orig").value,document:$("doc").value});$("masked").value=j.text;$("mMask").textContent=j.count+" datos sustituidos"}catch(e){$("mMask").textContent=e.message}};
-$("bRest").onclick=async()=>{const j=await api("unmask",{text:$("answer").value});$("restored").value=j.text;$("mRest").textContent=j.count+" marcadores restaurados"};
+$("bRest").onclick=async()=>{const j=await api("unmask",{text:$("answer").value});$("restored").value=j.text;$("mRest").textContent=j.count+" marcadores restaurados"+(j.unknown.length?" · ⚠ no están en la bóveda: "+j.unknown.join(" "):"")};
 $("cMask").onclick=()=>{navigator.clipboard.writeText($("masked").value);$("mMask").textContent="Copiado"};
 $("cRest").onclick=()=>{navigator.clipboard.writeText($("restored").value);$("mRest").textContent="Copiado"};
 async function files(mode){$("mFiles").textContent="";for(const f of $("files").files){

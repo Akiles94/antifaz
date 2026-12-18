@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.2.0 — 2026-12-18
+
+Work with an AI on a folder, and restore everything it makes.
+
+- `antifaz mask <folder> -o <copy>` keeps the folder structure, masks file and folder names
+  (`Contrato Ioana Popescu.docx` → `Contrato PERSONA_1.docx`) and writes `ANTIFAZ.md`, instructions
+  for the AI without real data (`--guide <name>`, `--no-guide`). Files antifaz cannot mask are not
+  copied and are listed. **Breaking:** masked files from a folder no longer get the `.antifaz`
+  suffix; single files still do.
+- `antifaz unmask <folder> -o <final>` restores whole folders with the same structure, restores
+  file and folder names, copies what is not text as it is, and never copies the guide.
+- It reports markers that are not in the vault (the AI made them up) and `[FALTA: …]` gaps.
+- Markers an AI deforms are recovered: `persona_1`, `\[PERSONA_1\]`, `PERSONA\_1`, `[PERSONA 1]`,
+  `[TARJETA SANITARIA 1]`; in file names, `informe_persona-1.docx`. In code only the exact capital
+  form is restored, so variables named `persona_1` are left alone.
+- Real values are escaped for where they land: quotes in Python, JS and other code strings,
+  doubled quotes in SQL, `& < >` in HTML, XML and SVG, and JSON is encoded again.
+- New formats: code (`.py .js .ts .java .go .rs .rb .php .cs .c .cpp .swift .sh .ps1 .r…`), `.sql`,
+  `.svg`, `.ipynb`, `.jsonl`, `.toml`, `.ini`, `.css`… JSON is masked per decoded string, keys
+  included, so `"\nIoana"` is no longer missed.
+- Fixed: with several files, a one-word name ("Marta") could be linked to the full name of
+  another document ("Marta Gil Ruiz"), depending on the order in which files were processed.
+  A one-word name now only links to a person of its own document, in any order.
+- Fixed: a first learning pass over several files registered every entity in every document.
+- Fixed: names with Catalan elisions or particles (`Josep d'Alós Puig`, `Maria de l'Horta`,
+  `Anna Costa dels Pins`, `Pedro Alves da Silva`) were cut at the apostrophe and masked in pieces.
+- The web page restores files with the same rules and shows the markers the AI made up.
+- The library exports the folder workflow: `collectJobs`, `maskJobs`, `restoreFolder`…
+
 ## 0.1.0 — 2026-12-16
 
 First release.

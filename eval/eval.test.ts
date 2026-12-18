@@ -21,6 +21,15 @@ describe.each([
     expect(score.lostContext).toEqual([]);
     expect(masker.mask(score.output, c.name).text).toBe(score.output);
   });
+
+  // What the AI hands back is restored completely: no marker is left unresolved.
+  it.each(cases.map((c) => [c.name, c] as const))("%s restores completely", (_name, c) => {
+    const { output } = scoreCase(masker, c);
+    const restored = masker.vault.restore(output);
+    expect(restored.unknown).toEqual([]);
+    expect(restored.text).not.toMatch(/\[[A-Z_]+_\d+\]/u);
+    expect(restored.count).toBeGreaterThan(0);
+  });
 });
 
 describe("clean texts", () => {

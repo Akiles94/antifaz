@@ -48,15 +48,44 @@ for every document of a case and the markers stay the same in all of them.
 
 | | Command |
 |---|---|
-| Mask files or whole folders | `antifaz mask <files or folders…>` |
+| Mask files, or whole folders keeping their structure | `antifaz mask <files or folders…>` |
 | Mask what you paste | `antifaz text < nota.txt` or `pbpaste \| antifaz text` |
-| Restore the AI's answer | `antifaz unmask respuesta.md` or `antifaz unmask -` |
+| Restore the AI's answer, or a whole folder | `antifaz unmask respuesta.md` · `antifaz unmask ./caso-ia -o ./caso-final` · `antifaz unmask -` |
 | See or export the table | `antifaz table` · `antifaz table -o tabla.xlsx` (.csv .html .md .json) |
 | Mark a false positive | `antifaz exclude PERSONA_7` |
 | Always mask a client or project | `antifaz add "Proyecto Atlas" --type PROYECTO` |
 
 Every command has a Spanish alias: `anonimizar`, `texto`, `restaurar`, `tabla`, `excluir`,
 `agregar`, `web`.
+
+## Work with an AI on a folder
+
+Masking is not only for *sending* documents: it is for *working* on them. Mask a folder, let the AI
+read it and make whatever you need in it (a report, a spreadsheet, a script, a presentation), and
+restore everything locally with the real data back. Nothing real ever reaches the AI.
+
+```bash
+antifaz mask ./caso -o ./caso-ia           # masked copy: same structure, masked file names, ANTIFAZ.md
+# … work with Claude, ChatGPT or Copilot on ./caso-ia: it reads, creates and edits files there …
+antifaz unmask ./caso-ia -o ./caso-final   # everything, with the real data back
+```
+
+- **Same structure, masked names.** `Contrato Ioana Popescu.docx` becomes `Contrato PERSONA_1.docx`
+  and comes back with its real name. Files antifaz cannot mask (images, archives, executables) are
+  not copied into the masked folder, and are listed so you know.
+- **Instructions for the AI.** `ANTIFAZ.md` tells it how to use the markers and how many there are
+  of each type, never their real values. Point your tool at it, or write it where the tool reads it
+  by itself: `--guide CLAUDE.md` or `--guide AGENTS.md`. `--no-guide` skips it. It is never copied
+  into the restored folder.
+- **Everything the AI makes is restored:** Markdown, text, Word, Excel, PowerPoint, CSV, HTML, SVG,
+  JSON, notebooks, SQL and code in the usual languages. Real values are escaped for where they
+  land: a name with an apostrophe inside a Python or SQL string, an `&` in HTML, a quote in JSON.
+  Anything else, such as images, is copied as it is.
+- **Sloppy markers are recovered:** `PERSONA_1`, `persona_1`, `\[PERSONA_1\]` (Markdown),
+  `[PERSONA 1]`. In code only `[PERSONA_1]` and `PERSONA_1` in capitals are restored, so a variable
+  named `persona_1` stays a variable.
+- **It tells you what needs a person:** markers the AI made up (`[PERSONA_9]` is not in the
+  vault) and gaps it left for you (`[FALTA: el importe]`).
 
 ## The problem
 
@@ -76,7 +105,7 @@ Every command has a Spanish alias: `anonimizar`, `texto`, `restaurar`, `tabla`, 
 |---|---|
 | Typed markers | `[PERSONA_1]`, `[ORGANIZACION_2]`, `[DNI_1]`… The AI keeps the roles and the story; it only loses the identities. |
 | Consistent across documents | One vault per case. "María López Torres", "MARÍA LÓPEZ", "la Sra. López Torres" and "López" (in a document where she appears) are all `[PERSONA_1]`; a phone written "612 34 56 78" and "612-345-678" is one `[TELEFONO_1]`. |
-| Restore the answer | `unmask` puts the real values back, also when the AI drops the brackets (`PERSONA_1`). |
+| Restore the answer | `unmask` puts the real values back, also when the AI drops the brackets (`PERSONA_1`), in text and in whole folders of files the AI made. |
 | Equivalence table | Marker, real value, every variant found, how many times and in which documents, and which rule found it. Excel, CSV, HTML (searchable), Markdown or JSON. |
 | Office files without breaking them | .docx and .pptx keep their formatting (a name split across bold and italic runs is still found), headers, footers, footnotes, comments and links; author metadata is removed. .xlsx cells are typed by their column header: under "Apellidos", "Torres" is a person. |
 | Spanish data, checked | DNI, NIE, CIF, NSS, IBAN and CCC with their check digits; phones in every Spanish grouping; Spanish addresses with floor and door; court and medical record numbers after their label. |
@@ -165,6 +194,11 @@ precision. `ANTIFAZ_VAULT` and `ANTIFAZ_PASSPHRASE` set the vault and its passph
 
 ## Limitations
 
+- **A marker comes back as the most complete form of a name.** "López" in a document is restored
+  as "María López Torres" if that is the fullest form antifaz has seen for that person.
+- **Gender and number.** An AI writing "el [PERSONA_1]" cannot know the person is a woman.
+  `ANTIFAZ.md` asks for neutral forms, but proofread what comes back.
+- **PDFs and images the AI generates cannot be restored.** Ask for .docx, .md or .html.
 - **Text only.** Scanned PDFs need OCR first (`ocrmypdf -l spa in.pdf out.pdf`); images, photos
   and signatures inside documents are not touched. PDFs are read with poppler's `pdftotext` and
   written back as text.

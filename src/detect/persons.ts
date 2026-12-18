@@ -22,9 +22,12 @@ import { escapeRegExp, LETTER, LOWER, normalize, START, UPPER } from "../text.ts
 import type { Finding } from "./finding.ts";
 
 const TOKEN = `(?:${UPPER}${LOWER}+(?:[-'’]${UPPER}${LOWER}+)?|${UPPER}{2,}(?:[-'’]${UPPER}{2,})?)`;
-const JOIN = "(?:de(?:\\s+la|\\s+los|\\s+las)?|del|y|i|DE(?:\\s+LA|\\s+LOS|\\s+LAS)?|DEL|Y|I)";
-/** A name: capitalised (or ALL CAPS) words, with "de", "del", "y"… between them. */
-const NAME = `${TOKEN}(?:[ \\t]{1,2}(?:${JOIN}[ \\t])?${TOKEN}){0,5}`;
+const JOIN =
+  "(?:de(?:\\s+la|\\s+los|\\s+las)?|del|dels|da|das|dos|y|i|DE(?:\\s+LA|\\s+LOS|\\s+LAS)?|DEL|DELS|DA|DAS|DOS|Y|I)";
+/** Catalan elisions, glued to the next word: "d'Alós", "de l'Alba", "l'Hospital". */
+const ELIDED = "(?:(?:[dDlL]|de[ \\t]l|DE[ \\t]L)['’])";
+/** A name: capitalised (or ALL CAPS) words, with "de", "del", "d'", "y"… between them. */
+const NAME = `${TOKEN}(?:[ \\t]{1,2}(?:${JOIN}[ \\t]|${ELIDED})?${TOKEN}){0,5}`;
 
 const alternation = (items: readonly string[]): string =>
   [...items]

@@ -2,15 +2,26 @@
 // antifaz command line. Commands have Spanish aliases: anonimizar, restaurar, tabla, excluir, agregar.
 
 import { readFileSync } from "node:fs";
-import { mkdir, readdir, readFile, stat } from "node:fs/promises";
-import { basename, extname, join } from "node:path";
+import { readFile, stat } from "node:fs/promises";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { Masker, type MaskOptions } from "./engine/masker.ts";
-import { outputPath, processFile, SUPPORTED } from "./formats/files.ts";
+import { SUPPORTED } from "./formats/files.ts";
 import { exportTable, rows } from "./table/export.ts";
 import { VaultError } from "./vault/crypto.ts";
 import { Vault } from "./vault/vault.ts";
 import { serve } from "./web/server.ts";
+import { writeGuide } from "./workspace/guide.ts";
+import {
+  collectJobs,
+  type Io,
+  maskJobs,
+  type Restored,
+  reportRestored,
+  restoredName,
+  restoreFile,
+  restoreFolder,
+} from "./workspace/tree.ts";
 
 const VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
@@ -21,9 +32,9 @@ const VERSION = (
 const HELP = `antifaz ${VERSION} — put a mask on your documents before you give them to an AI
 
 Usage:
-  antifaz mask <files or folders…>   mask documents        (alias: anonimizar)
+  antifaz mask <files or folders…>   mask documents; a folder keeps its structure (alias: anonimizar)
   antifaz text                       mask stdin to stdout  (alias: texto)
-  antifaz unmask <files…|->          put the real values back into an AI answer (alias: restaurar)
+  antifaz unmask <files, folders or -> put the real values back, in contents and names (alias: restaurar)
   antifaz table [-o file]            show or export the equivalence table (alias: tabla)
   antifaz exclude <MARKER…>          mark false positives, e.g. PERSONA_7 (alias: excluir)
   antifaz add <term…> --type T       always mask a term, e.g. a client or project (alias: agregar)
@@ -34,10 +45,16 @@ Options:
   -o, --out <path>       output folder (mask, unmask) or table file (table)
   -t, --table <file>     with mask: also export the table (.xlsx .csv .html .md .json)
   -c, --config <file>    JSON config (default: ./antifaz.json if present)
+      --guide <name>     with mask on a folder: instructions for the AI (default ANTIFAZ.md)
+      --no-guide         do not write them
       --type <TYPE>      with add: marker type (default ORGANIZACION)
       --no-encrypt       keep the vault in plain JSON (tests only)
       --port <n>         with ui (default 8765)
   -h, --help             this help
+
+Work with an AI on a folder:
+  antifaz mask ./case -o ./case-ai        masked copy, same structure; let the AI work in it
+  antifaz unmask ./case-ai -o ./case-final   everything it made, with the real values back
 
 The vault passphrase is asked once, or read from $ANTIFAZ_PASSPHRASE.
 Formats: ${[...SUPPORTED].join(" ")}`;
@@ -121,77 +138,34 @@ async function loadOptions(flags: Flags): Promise<MaskOptions> {
   return raw ? (JSON.parse(raw) as MaskOptions) : {};
 }
 
-async function expand(paths: string[]): Promise<string[]> {
-  const out: string[] = [];
-  for (const p of paths) {
-    const s = await stat(p).catch(() => null);
-    if (!s) process.stderr.write(`  ! not found: ${p}\n`);
-    else if (s.isFile()) out.push(p);
-    else {
-      for (const name of (await readdir(p, { recursive: true })).sort()) {
-        const full = join(p, name);
-        const isNew = /\.(antifaz|restaurado)\./u.test(name);
-        if (!isNew && SUPPORTED.has(extname(name).toLowerCase()) && (await stat(full)).isFile())
-          out.push(full);
-      }
-    }
-  }
-  return out;
-}
+const GUIDE_FILE = "ANTIFAZ.md";
 
-/** Masks one file and returns what it replaced, e.g. "PERSONA 3, DNI 1". */
-async function maskFile(masker: Masker, file: string, out: string): Promise<string> {
-  const { vault } = masker;
-  const doc = basename(file);
-  const before = new Map(vault.entities.map((e) => [e.id, e.documents[doc] ?? 0]));
-  await processFile(file, out, (text, header) => masker.replacements(text, doc, header));
-  const byType = new Map<string, number>();
-  for (const e of vault.entities) {
-    const n = (e.documents[doc] ?? 0) - (before.get(e.id) ?? 0);
-    if (n > 0) byType.set(e.type, (byType.get(e.type) ?? 0) + n);
-  }
-  return [...byType]
-    .sort((a, b) => b[1] - a[1])
-    .map(([t, n]) => `${t} ${n}`)
-    .join(", ");
-}
+const io: Io = {
+  log: (line) => void process.stdout.write(`${line}\n`),
+  warn: (line) => void process.stderr.write(`${line}\n`),
+};
 
-/**
- * First pass over every file, only to fill the vault: a name that is only recognisable in the
- * third document ("Arrendataria: Ioana Popescu") is then also masked in the first one.
- */
-async function learn(masker: Masker, list: string[], dir: string): Promise<void> {
-  const counts = masker.vault.entities.map((e) => ({ ...e.documents }));
-  for (const file of list)
-    await maskFile(masker, file, outputPath(file, dir, ".antifaz")).catch(() => undefined);
-  for (const e of masker.vault.entities) {
-    for (const file of list) e.documents[basename(file)] = counts[e.id]?.[basename(file)] ?? 0;
-  }
-}
-
-async function mask(files: string[], flags: Flags): Promise<void> {
+async function mask(paths: string[], flags: Flags): Promise<void> {
   const vault = await openVault(flags);
   const masker = new Masker(vault, await loadOptions(flags));
-  const list = await expand(files);
-  if (list.length === 0) throw new Error("No supported files to mask.");
-  const dir = typeof flags.out === "string" ? flags.out : "enmascarados";
-  await mkdir(dir, { recursive: true });
-  if (list.length > 1) await learn(masker, list, dir);
-  for (const file of list) {
-    const out = outputPath(file, dir, ".antifaz");
-    try {
-      const summary = await maskFile(masker, file, out);
-      process.stdout.write(`  ✓ ${file} → ${out}\n      ${summary || "nothing sensitive found"}\n`);
-    } catch (e) {
-      process.stderr.write(`  ✗ ${file}: ${(e as Error).message}\n`);
-    }
-  }
+  const out = typeof flags.out === "string" ? flags.out : "enmascarados";
+  const guide = typeof flags.guide === "string" ? flags.guide : GUIDE_FILE;
+  const { jobs, folders, skipped } = await collectJobs(paths, out, guide, io);
+  if (jobs.length === 0) throw new Error("No supported files to mask.");
+  const summary = await maskJobs(masker, jobs, out, io);
+  if (folders > 0 && !flags["no-guide"])
+    await writeGuide(vault, out, guide, new Set(summary.documents));
   await vault.save();
-  process.stdout.write(`\nVault: ${vault.path} (${vault.entities.length} entities)\n`);
-  if (typeof flags.table === "string")
-    process.stdout.write(`Table: ${await exportTable(vault, flags.table)}\n`);
-  process.stdout.write(
-    "Review the table (antifaz table) before sharing; mark false positives with antifaz exclude.\n",
+  if (skipped.size > 0)
+    io.warn(
+      `\nNot copied, antifaz cannot mask them: ${[...skipped].map(([e, n]) => `${e} ×${n}`).join(", ")}`,
+    );
+  io.log(`\nVault: ${vault.path} (${vault.entities.length} entities)`);
+  if (typeof flags.table === "string") io.log(`Table: ${await exportTable(vault, flags.table)}`);
+  if (folders > 0 && !flags["no-guide"])
+    io.log(`Tell your AI tool to read ${join(out, guide)} first.`);
+  io.log(
+    "Review the table (antifaz table) before sharing; mark false positives with antifaz exclude.",
   );
 }
 
@@ -201,24 +175,24 @@ async function readStdin(): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-async function unmask(files: string[], flags: Flags): Promise<void> {
+async function unmask(paths: string[], flags: Flags): Promise<void> {
   const vault = await openVault(flags);
-  if (files.length === 0 || files[0] === "-") {
-    process.stdout.write(vault.restore(await readStdin()).text);
+  if (paths.length === 0 || paths[0] === "-") {
+    const { text, unknown } = vault.restore(await readStdin());
+    process.stdout.write(text);
+    if (unknown.length > 0)
+      io.warn(`\n! Markers not in the vault, left as they are: ${unknown.join(" ")}`);
     return;
   }
-  const dir = typeof flags.out === "string" ? flags.out : "restaurados";
-  await mkdir(dir, { recursive: true });
-  for (const file of await expand(files)) {
-    let count = 0;
-    const out = outputPath(file.replace(".antifaz.", "."), dir, ".restaurado");
-    await processFile(file, out, (text) => {
-      const reps = vault.restorations(text);
-      count += reps.length;
-      return reps;
-    });
-    process.stdout.write(`  ✓ ${file} → ${out} (${count} markers restored)\n`);
+  const out = typeof flags.out === "string" ? flags.out : "restaurados";
+  const results: Restored[] = [];
+  for (const path of paths) {
+    const s = await stat(path).catch(() => null);
+    if (!s) io.warn(`  ! not found: ${path}`);
+    else if (s.isDirectory()) results.push(...(await restoreFolder(vault, path, out, io)));
+    else results.push(await restoreFile(vault, path, join(out, restoredName(vault, path))));
   }
+  reportRestored(results, io);
 }
 
 async function table(flags: Flags): Promise<void> {
@@ -247,6 +221,8 @@ async function run(argv: string[]): Promise<void> {
       table: { type: "string", short: "t" },
       config: { type: "string", short: "c" },
       type: { type: "string", default: "ORGANIZACION" },
+      guide: { type: "string" },
+      "no-guide": { type: "boolean" },
       "no-encrypt": { type: "boolean" },
       port: { type: "string", default: "8765" },
       help: { type: "boolean", short: "h" },

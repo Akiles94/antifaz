@@ -49,12 +49,43 @@ bóveda para todos los documentos de un asunto y los marcadores serán los mismo
 
 | | Comando |
 |---|---|
-| Enmascarar archivos o carpetas | `antifaz anonimizar <archivos o carpetas…>` |
+| Enmascarar archivos, o carpetas enteras con su estructura | `antifaz anonimizar <archivos o carpetas…>` |
 | Enmascarar lo que pegas | `antifaz texto < nota.txt` |
-| Restaurar la respuesta de la IA | `antifaz restaurar respuesta.md` o `antifaz restaurar -` |
+| Restaurar la respuesta de la IA, o una carpeta entera | `antifaz restaurar respuesta.md` · `antifaz restaurar ./caso-ia -o ./caso-final` · `antifaz restaurar -` |
 | Ver o exportar la tabla | `antifaz tabla` · `antifaz tabla -o tabla.xlsx` (.csv .html .md .json) |
 | Marcar un falso positivo | `antifaz excluir PERSONA_7` |
 | Enmascarar siempre un cliente o proyecto | `antifaz agregar "Proyecto Atlas" --type PROYECTO` |
+
+## Trabajar con una IA sobre una carpeta
+
+Enmascarar no sirve solo para *enviar* documentos: sirve para *trabajar* con ellos. Enmascaras una
+carpeta, dejas que la IA la lea y cree lo que necesites (un informe, una hoja de cálculo, un
+script, una presentación) y lo restauras todo en tu equipo con los datos reales. Nada real llega
+nunca a la IA.
+
+```bash
+antifaz anonimizar ./caso -o ./caso-ia      # copia enmascarada: misma estructura, nombres enmascarados, ANTIFAZ.md
+# … trabajas con Claude, ChatGPT o Copilot sobre ./caso-ia: lee, crea y edita archivos ahí …
+antifaz restaurar ./caso-ia -o ./caso-final # todo, con los datos reales de vuelta
+```
+
+- **Misma estructura, nombres enmascarados.** `Contrato Ioana Popescu.docx` pasa a ser
+  `Contrato PERSONA_1.docx` y vuelve con su nombre real. Los archivos que antifaz no puede
+  enmascarar (imágenes, comprimidos, ejecutables) no se copian a la carpeta enmascarada y se
+  listan para que lo sepas.
+- **Instrucciones para la IA.** `ANTIFAZ.md` le explica cómo usar los marcadores y cuántos hay de
+  cada tipo, nunca sus valores reales. Dile a tu herramienta que lo lea, o escríbelo donde ella lo
+  lee sola: `--guide CLAUDE.md` o `--guide AGENTS.md`. Con `--no-guide` no se escribe. Nunca se
+  copia a la carpeta restaurada.
+- **Se restaura todo lo que haga la IA:** Markdown, texto, Word, Excel, PowerPoint, CSV, HTML,
+  SVG, JSON, notebooks, SQL y código de los lenguajes habituales. Los valores reales se escapan
+  según dónde caigan: un nombre con apóstrofo dentro de una cadena de Python o SQL, un `&` en
+  HTML, unas comillas en JSON. Lo demás, como las imágenes, se copia tal cual.
+- **Los marcadores mal escritos se recuperan:** `PERSONA_1`, `persona_1`, `\[PERSONA_1\]`
+  (Markdown), `[PERSONA 1]`. En código solo se restauran `[PERSONA_1]` y `PERSONA_1` en
+  mayúsculas, así que una variable llamada `persona_1` sigue siendo una variable.
+- **Te avisa de lo que necesita a una persona:** marcadores que la IA se ha inventado
+  (`[PERSONA_9]` no está en la bóveda) y huecos que te ha dejado (`[FALTA: el importe]`).
 
 ## El problema
 
@@ -75,7 +106,7 @@ bóveda para todos los documentos de un asunto y los marcadores serán los mismo
 |---|---|
 | Marcadores con tipo | `[PERSONA_1]`, `[ORGANIZACION_2]`, `[DNI_1]`… La IA conserva los papeles y la historia; solo pierde las identidades. |
 | Coherente entre documentos | Una bóveda por asunto. «María López Torres», «MARÍA LÓPEZ», «la Sra. López Torres» y «López» (en un documento donde aparece) son `[PERSONA_1]`; un teléfono escrito «612 34 56 78» y «612-345-678» es un único `[TELEFONO_1]`. |
-| Restaurar la respuesta | `restaurar` devuelve los valores reales, también si la IA quita los corchetes (`PERSONA_1`). |
+| Restaurar la respuesta | `restaurar` devuelve los valores reales, también si la IA quita los corchetes (`PERSONA_1`), en texto y en carpetas enteras de archivos creados por la IA. |
 | Tabla de equivalencias | Marcador, valor real, todas las variantes encontradas, cuántas veces y en qué documentos, y qué regla lo detectó. En Excel, CSV, HTML con buscador, Markdown o JSON. |
 | Office sin romperlo | .docx y .pptx conservan el formato (un nombre partido entre negrita y cursiva se detecta igual), encabezados, pies, notas, comentarios y enlaces; se borra el autor de los metadatos. En .xlsx la cabecera de la columna da el tipo: bajo «Apellidos», «Torres» es una persona. |
 | Datos españoles comprobados | DNI, NIE, CIF, NSS, IBAN y CCC con su dígito de control; teléfonos en cualquier agrupación; direcciones con piso y puerta; números de procedimiento y de historia clínica tras su etiqueta. |
@@ -168,6 +199,11 @@ Las opciones son:
 
 ## Limitaciones
 
+- **Un marcador vuelve como la forma más completa del nombre.** «López» en un documento se restaura
+  como «María López Torres» si esa es la forma más completa que antifaz ha visto de esa persona.
+- **Género y número.** Una IA que escribe «el [PERSONA_1]» no puede saber que es una mujer.
+  `ANTIFAZ.md` le pide fórmulas neutras, pero revisa lo que vuelve.
+- **Los PDF e imágenes que genere la IA no se pueden restaurar.** Pídele .docx, .md o .html.
 - **Solo texto.**
   - Los PDF escaneados necesitan OCR antes (`ocrmypdf -l spa entrada.pdf salida.pdf`).
   - No se tocan imágenes, fotos ni firmas dentro de los documentos.

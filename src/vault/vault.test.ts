@@ -92,4 +92,51 @@ describe("Vault", () => {
       "Avance del [ORGANIZACION_1]",
     );
   });
+
+  it("links a one-word name to the full name of its own document, in any processing order", () => {
+    const a = "Firma: Marta Gil Ruiz, DNI 12345678Z. Marta confirmó la cita.";
+    const b = "Hola Marta, ¿qué tal el fin de semana?";
+    for (const order of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      const m = new Masker(new Vault());
+      const masked = new Map(
+        order.map((text) => [text, m.mask(text, text === a ? "a" : "b").text] as const),
+      );
+      const inA = masked.get(a)?.match(/\[PERSONA_\d+\]/gu) ?? [];
+      const inB = masked.get(b)?.match(/\[PERSONA_\d+\]/gu) ?? [];
+      expect(new Set(inA).size).toBe(1);
+      expect(inB).toHaveLength(1);
+      expect(inB[0]).not.toBe(inA[0]);
+    }
+  });
+
+  it("links two-word names across documents, but not one-word ones", () => {
+    const m = new Masker(new Vault());
+    m.mask("Informe de Sonia Vidal Pérez.", "a");
+    expect(m.mask("Llamar a Sonia Vidal.", "b").text).toBe("Llamar a [PERSONA_1].");
+    expect(m.mask("Llamar a Sonia.", "c").text).toBe("Llamar a [PERSONA_2].");
+  });
+
+  it("keeps the documents of an entity but starts counts again after a learning pass", () => {
+    const v = new Vault();
+    const m = new Masker(v);
+    m.mask("Firma: Marta Gil Ruiz.", "a");
+    const snapshot = v.snapshotCounts();
+    m.mask("Firma: Marta Gil Ruiz.", "a");
+    m.mask("Ana Torres escribe.", "b");
+    v.resetCounts(snapshot);
+    expect(v.entities[0]?.documents).toEqual({ a: 1 });
+    expect(v.entities[1]?.documents).toEqual({ b: 0 });
+  });
+
+  it("masks a name with a Catalan elision whole and restores it whole", () => {
+    const v = new Vault();
+    const m = new Masker(v);
+    const masked = m.mask("Cliente: Josep d'Alós Puig, DNI 12345678Z.", "a").text;
+    expect(masked).toBe("Cliente: [PERSONA_1], DNI [DNI_1].");
+    expect(v.restore(masked).text).toBe("Cliente: Josep d'Alós Puig, DNI 12345678Z.");
+    expect(m.mask("Escribió Alós Puig.", "b").text).toContain("[PERSONA_1]");
+  });
 });

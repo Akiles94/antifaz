@@ -52,11 +52,11 @@ describe("antifaz CLI", () => {
     const run = await antifaz(["anonimizar", "docs", "-t", "tabla.csv"]);
     expect(run.code).toBe(0);
     expect(run.stdout).toContain("Table: tabla.csv");
-    const contrato = await readFile(join(dir, "enmascarados", "contrato.antifaz.txt"), "utf8");
-    const chat = await readFile(join(dir, "enmascarados", "chat.antifaz.md"), "utf8");
+    const contrato = await readFile(join(dir, "enmascarados", "contrato.txt"), "utf8");
+    const chat = await readFile(join(dir, "enmascarados", "chat.md"), "utf8");
     expect(contrato).toBe("Arrendataria: [PERSONA_1], NIE [NIE_1], tel. [TELEFONO_1].");
     expect(chat).toBe("[PERSONA_1] dice que pagará. Llamar al [TELEFONO_1].");
-    const word = readZip(await readFile(join(dir, "enmascarados", "informe.antifaz.docx")));
+    const word = readZip(await readFile(join(dir, "enmascarados", "informe.docx")));
     expect(word.find((e) => e.name === "word/document.xml")?.data.toString()).not.toContain(
       "Cordero",
     );
@@ -68,10 +68,69 @@ describe("antifaz CLI", () => {
     const answer = await antifaz(["unmask"], "Recomiendo enviar burofax a [PERSONA_1] (NIE_1).");
     expect(answer.stdout).toBe("Recomiendo enviar burofax a Ioana Popescu (X1234567L).");
 
-    await antifaz(["restaurar", join("enmascarados", "chat.antifaz.md")]);
+    await antifaz(["restaurar", join("enmascarados", "chat.md")]);
     expect(await readFile(join(dir, "restaurados", "chat.restaurado.md"), "utf8")).toBe(
       "Ioana Popescu dice que pagará. Llamar al 612-34-56-78.",
     );
+  });
+
+  it("works with an AI on a folder: mask, let it create files, restore everything", async () => {
+    const vault = join(dir, "flujo.vault");
+    await mkdir(join(dir, "caso", "anexos"), { recursive: true });
+    await writeFile(
+      join(dir, "caso", "contrato.txt"),
+      "Arrendataria: Ioana Popescu, NIE X1234567L, tel. 612 345 678. Ioana firmó ayer.",
+    );
+    await writeFile(join(dir, "caso", "anexos", "Ioana Popescu.md"), "Nota sobre Ioana Popescu.");
+    await writeFile(join(dir, "caso", "foto.png"), Buffer.from([1, 2, 3]));
+
+    const masked = await antifaz(["anonimizar", "caso", "-o", "caso-ia", "-v", vault]);
+    expect(masked.code).toBe(0);
+    expect(masked.stderr).toContain(".png ×1");
+    expect(masked.stdout).toContain(join("caso-ia", "ANTIFAZ.md"));
+    expect(await readFile(join(dir, "caso-ia", "contrato.txt"), "utf8")).toBe(
+      "Arrendataria: [PERSONA_1], NIE [NIE_1], tel. [TELEFONO_1]. [PERSONA_1] firmó ayer.",
+    );
+    expect(await readFile(join(dir, "caso-ia", "anexos", "PERSONA_1.md"), "utf8")).toBe(
+      "Nota sobre [PERSONA_1].",
+    );
+    const guide = await readFile(join(dir, "caso-ia", "ANTIFAZ.md"), "utf8");
+    expect(guide).toContain("PERSONA ×1");
+    expect(guide).not.toContain("Popescu");
+
+    // The AI works in the masked folder: new files, in several formats, with sloppy markers.
+    await mkdir(join(dir, "caso-ia", "entregables"));
+    await writeFile(
+      join(dir, "caso-ia", "entregables", "burofax_PERSONA_1.md"),
+      "Estimada \\[PERSONA_1\\]: ...\nNIE_1, tel. [TELEFONO_1]. Cc: [PERSONA_4]\n[FALTA: el importe]",
+    );
+    await writeFile(join(dir, "caso-ia", "entregables", "grafico.png"), Buffer.from([9, 8, 7]));
+
+    const restored = await antifaz(["restaurar", "caso-ia", "-o", "caso-final", "-v", vault]);
+    expect(restored.code).toBe(0);
+    expect(restored.stdout).toMatch(/\d+ files, 8 markers restored\./u);
+    expect(restored.stderr).toContain("[PERSONA_4] is not in the vault");
+    expect(restored.stderr).toContain("[FALTA: el importe]");
+    expect(await readFile(join(dir, "caso-final", "contrato.txt"), "utf8")).toBe(
+      "Arrendataria: Ioana Popescu, NIE X1234567L, tel. 612 345 678. Ioana Popescu firmó ayer.",
+    );
+    expect(await readFile(join(dir, "caso-final", "anexos", "Ioana Popescu.md"), "utf8")).toBe(
+      "Nota sobre Ioana Popescu.",
+    );
+    expect(
+      await readFile(join(dir, "caso-final", "entregables", "burofax_Ioana Popescu.md"), "utf8"),
+    ).toBe(
+      "Estimada Ioana Popescu: ...\nX1234567L, tel. 612 345 678. Cc: [PERSONA_4]\n[FALTA: el importe]",
+    );
+    expect([...(await readFile(join(dir, "caso-final", "entregables", "grafico.png")))]).toEqual([
+      9, 8, 7,
+    ]);
+    await expect(readFile(join(dir, "caso-final", "ANTIFAZ.md"))).rejects.toThrow();
+
+    // Same masked folder again with --no-guide: nothing new is written.
+    await rm(join(dir, "caso-ia", "ANTIFAZ.md"));
+    await antifaz(["anonimizar", "caso", "-o", "caso-ia", "-v", vault, "--no-guide"]);
+    await expect(readFile(join(dir, "caso-ia", "ANTIFAZ.md"))).rejects.toThrow();
   });
 
   it("masks stdin, adds terms, excludes false positives and lists the table", async () => {
@@ -126,6 +185,17 @@ describe("antifaz CLI", () => {
         data: Buffer.from("DNI 12345678Z").toString("base64"),
       });
       expect(Buffer.from(file.data, "base64").toString()).toBe("DNI [DNI_1]");
+      const answer = await api("/api/unmask", { text: "[PERSONA_1] y [PERSONA_9]" });
+      expect(answer.text).toBe("Ioana Popescu y [PERSONA_9]");
+      expect(answer.unknown).toEqual(["[PERSONA_9]"]);
+      const back = await api("/api/file", {
+        name: "informe_PERSONA_1.antifaz.md",
+        mode: "unmask",
+        data: Buffer.from("Para [PERSONA_1] y [PERSONA_9]").toString("base64"),
+      });
+      expect(back.name).toBe("informe_Ioana Popescu.restaurado.md");
+      expect(Buffer.from(back.data, "base64").toString()).toBe("Para Ioana Popescu y [PERSONA_9]");
+      expect(back.summary).toContain("[PERSONA_9]");
       expect((await api("/api/nada", {})).error).toBeTruthy();
     } finally {
       child.kill();

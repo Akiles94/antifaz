@@ -4,44 +4,54 @@ import { execFile } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import { promisify } from "node:util";
+import type { Mode } from "../vault/markers.ts";
 import { applyReplacements } from "../vault/vault.ts";
 import { processCsv } from "./csv.ts";
+import { processJson } from "./json.ts";
 import { processOffice, type Replace } from "./office.ts";
 import { processXlsx } from "./xlsx.ts";
 
-const TEXT = new Set([
-  ".txt",
-  ".md",
-  ".markdown",
-  ".json",
-  ".xml",
-  ".html",
-  ".htm",
-  ".log",
-  ".eml",
-  ".yaml",
-  ".yml",
-  ".rst",
-  ".tex",
-  ".srt",
-  ".vtt",
-]);
+const PROSE = new Set([".txt", ".md", ".markdown", ".log", ".eml", ".rst", ".tex", ".srt", ".vtt"]);
+const MARKUP = new Set([".html", ".htm", ".xml", ".svg"]);
+const JSON_LIKE = new Set([".json", ".jsonl", ".geojson", ".ipynb"]);
+const SQL = new Set([".sql"]);
+const CODE = new Set(
+  `.py .js .mjs .cjs .ts .tsx .jsx .java .kt .go .rs .rb .php .cs .c .h .cpp .hpp .swift .sh .bash
+  .ps1 .r .scala .lua .dart .vue .svelte .css .scss .yaml .yml .toml .ini .cfg .conf .properties
+  .gradle .tf`.split(/\s+/u),
+);
 const TABLE = new Set([".csv", ".tsv"]);
 const OFFICE = new Set([".docx", ".docm", ".pptx"]);
 const EXCEL = new Set([".xlsx", ".xlsm"]);
 export const SUPPORTED: ReadonlySet<string> = new Set([
-  ...TEXT,
+  ...PROSE,
+  ...MARKUP,
+  ...JSON_LIKE,
+  ...SQL,
+  ...CODE,
   ...TABLE,
   ...OFFICE,
   ...EXCEL,
   ".pdf",
 ]);
 
+/** How markers are written back into a kind of file: see vault/markers.ts. */
+export function modeOf(path: string): Mode {
+  const ext = extname(path).toLowerCase();
+  if (MARKUP.has(ext)) return "markup";
+  if (SQL.has(ext)) return "sql";
+  return CODE.has(ext) || JSON_LIKE.has(ext) ? "code" : "prose";
+}
+
+/** A masked PDF is plain text: its output name ends in .txt. */
+export function outputName(name: string): string {
+  return extname(name).toLowerCase() === ".pdf" ? `${name.slice(0, -4)}.txt` : name;
+}
+
 /** "contrato.docx" → "<dir>/contrato.antifaz.docx"; PDFs come out as text. */
 export function outputPath(input: string, dir: string, suffix: string): string {
   const ext = extname(input);
-  const stem = basename(input, ext);
-  return join(dir, `${stem}${suffix}${ext.toLowerCase() === ".pdf" ? ".txt" : ext}`);
+  return join(dir, outputName(`${basename(input, ext)}${suffix}${ext}`));
 }
 
 function decode(buf: Buffer): string {
@@ -76,21 +86,24 @@ async function pdfText(path: string): Promise<string> {
   }
 }
 
-export async function processFile(input: string, output: string, replace: Replace): Promise<void> {
+/** The converted content of a file: masked, or restored, depending on `replace`. */
+export async function convertFile(input: string, replace: Replace): Promise<Buffer | string> {
   const ext = extname(input).toLowerCase();
   if (!SUPPORTED.has(ext))
     throw new Error(`Unsupported format: ${ext} (supported: ${[...SUPPORTED].join(" ")})`);
   if (ext === ".pdf") {
     const text = await pdfText(input);
-    await writeFile(output, applyReplacements(text, replace(text)), "utf8");
-    return;
+    return applyReplacements(text, replace(text));
   }
   const data = await readFile(input);
-  if (OFFICE.has(ext)) await writeFile(output, processOffice(data, replace));
-  else if (EXCEL.has(ext)) await writeFile(output, processXlsx(data, replace));
-  else if (TABLE.has(ext)) await writeFile(output, processCsv(decode(data), replace), "utf8");
-  else {
-    const text = decode(data);
-    await writeFile(output, applyReplacements(text, replace(text)), "utf8");
-  }
+  if (OFFICE.has(ext)) return processOffice(data, replace);
+  if (EXCEL.has(ext)) return processXlsx(data, replace);
+  if (TABLE.has(ext)) return processCsv(decode(data), replace);
+  const text = decode(data);
+  if (JSON_LIKE.has(ext)) return processJson(text, replace);
+  return applyReplacements(text, replace(text));
+}
+
+export async function processFile(input: string, output: string, replace: Replace): Promise<void> {
+  await writeFile(output, await convertFile(input, replace));
 }

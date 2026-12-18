@@ -141,6 +141,20 @@ Txomin Etxeberria
     expect(names).not.toContain("Hola");
   });
 
+  it("keeps Catalan elisions and particles inside the name", () => {
+    const names = detectPersons(
+      "Cliente: Josep d'Alós Puig, DNI 1\nSra. Núria D'Urgell Pons\nContacto: Pedro Alves da Silva\nFirmado: JOSEP D'ALÓS PUIG",
+    ).map((f) => f.text);
+    expect(names).toEqual(
+      expect.arrayContaining([
+        "Josep d'Alós Puig",
+        "Núria D'Urgell Pons",
+        "Pedro Alves da Silva",
+        "JOSEP D'ALÓS PUIG",
+      ]),
+    );
+  });
+
   it("does not take places, monuments or common words for people", () => {
     const names = detectPersons(
       "Ruta: Santiago de Compostela, Monte Naranco y Palacio de la Magdalena. Plaza Mayor. Julio de 2024.",

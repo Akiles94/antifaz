@@ -30,7 +30,7 @@ export function isCodeType(type: string): boolean {
 export function nameTokens(name: string): string[] {
   const words = normalize(name)
     .split(" ")
-    .map((w) => w.replace(/[.,]/gu, ""))
+    .map((w) => w.replace(/[.,]/gu, "").replace(/^[dl]['’]/u, ""))
     .filter(Boolean);
   while (words.length > 0 && TITLES.has(words[0] ?? "")) words.shift();
   return words.filter((w) => !PARTICLES.has(w));

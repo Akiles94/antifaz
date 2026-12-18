@@ -5,7 +5,8 @@ import { afterAll, describe, expect, it } from "vitest";
 import { Masker } from "../engine/masker.ts";
 import { Vault } from "../vault/vault.ts";
 import { parseCsv, processCsv } from "./csv.ts";
-import { outputPath, processFile } from "./files.ts";
+import { modeOf, outputName, outputPath, processFile, SUPPORTED } from "./files.ts";
+import { processJson } from "./json.ts";
 import { processOffice } from "./office.ts";
 import { docx, xlsx } from "./testing/fixtures.ts";
 import { processXlsx } from "./xlsx.ts";
@@ -110,5 +111,63 @@ describe("files", () => {
       "Hola [PERSONA_1], tu NIE [NIE_1]",
     );
     await expect(processFile(join(dir, "a.exe"), "x", replace)).rejects.toThrow(/Unsupported/u);
+  });
+});
+
+describe("json", () => {
+  it("masks strings and keys after decoding them, and writes valid JSON back", () => {
+    const { vault, replace } = setup();
+    const json = JSON.stringify({
+      "Ioana Popescu": 1,
+      nota: 'Hola\nIoana Popescu, tel. 612 345 678 y "O\'Brien"',
+      img: "A".repeat(300),
+      n: 5,
+    });
+    const masked = processJson(json, replace);
+    expect(JSON.parse(masked)).toEqual({
+      "[PERSONA_1]": 1,
+      nota: 'Hola\n[PERSONA_1], tel. [TELEFONO_1] y "O\'Brien"',
+      img: "A".repeat(300),
+      n: 5,
+    });
+    const restored = processJson(masked, (text) => vault.restorations(text, "code"));
+    expect(JSON.parse(restored)).toEqual(JSON.parse(json));
+  });
+
+  it("encodes restored values with quotes", () => {
+    const vault = new Vault();
+    vault.register("ORGANIZACION", 'Talleres "El Pino", S.L.');
+    const out = processJson('{"a":"[ORGANIZACION_1]"}', (t) => vault.restorations(t, "code"));
+    expect(JSON.parse(out)).toEqual({ a: 'Talleres "El Pino", S.L.' });
+  });
+
+  it("leaves text that is not JSON strings alone", () => {
+    expect(processJson("no strings, only 612 345 678", () => [])).toBe(
+      "no strings, only 612 345 678",
+    );
+    expect(processJson('"\\u12"', () => [[0, 1, "x"]])).toBe('"\\u12"');
+  });
+});
+
+describe("kinds of file", () => {
+  it("knows the formats an AI works with", () => {
+    for (const ext of [".py", ".ts", ".sql", ".svg", ".ipynb", ".yaml", ".html", ".docx", ".md"])
+      expect(SUPPORTED.has(ext)).toBe(true);
+    expect(SUPPORTED.has(".png")).toBe(false);
+  });
+
+  it("writes markers back in the way each kind needs", () => {
+    expect(modeOf("a.docx")).toBe("prose");
+    expect(modeOf("a.MD")).toBe("prose");
+    expect(modeOf("a.py")).toBe("code");
+    expect(modeOf("a.ipynb")).toBe("code");
+    expect(modeOf("a.sql")).toBe("sql");
+    expect(modeOf("a.svg")).toBe("markup");
+  });
+
+  it("names a masked PDF as text", () => {
+    expect(outputName("a.pdf")).toBe("a.txt");
+    expect(outputName("a.PDF")).toBe("a.txt");
+    expect(outputName("a.docx")).toBe("a.docx");
   });
 });

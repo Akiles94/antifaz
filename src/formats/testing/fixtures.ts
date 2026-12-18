@@ -30,3 +30,18 @@ export function xlsx(): Buffer {
     "xl/worksheets/sheet1.xml": `<?xml version="1.0"?><worksheet ${ns}><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c><c r="D1" t="s"><v>6</v></c></row><row r="2"><c r="A2" t="s"><v>3</v></c><c r="B2"><v>612345678</v></c><c r="C2" t="s"><v>4</v></c></row><row r="3"><c r="A3" t="inlineStr"><is><t>Lucía Gil</t></is></c><c r="B3"><v>699111222</v></c><c r="C3" t="s"><v>5</v></c><c r="D3"><v>1500</v></c></row></sheetData></worksheet>`,
   });
 }
+
+/** A minimal .docx with one paragraph per string, each split in two runs. */
+export function docxOf(paragraphs: string[]): Buffer {
+  const body = paragraphs
+    .map((text) => {
+      const half = Math.floor(text.length / 2);
+      const run = (t: string) => `<w:r><w:t xml:space="preserve">${t}</w:t></w:r>`;
+      return `<w:p>${run(text.slice(0, half))}${run(text.slice(half))}</w:p>`;
+    })
+    .join("");
+  return zip({
+    "[Content_Types].xml": `<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>`,
+    "word/document.xml": `<?xml version="1.0"?><w:document ${W}><w:body>${body}</w:body></w:document>`,
+  });
+}

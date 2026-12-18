@@ -10,6 +10,7 @@ import { basename, join } from "node:path";
 import type { Masker } from "../engine/masker.ts";
 import { outputPath, processFile, SUPPORTED } from "../formats/files.ts";
 import { rows } from "../table/export.ts";
+import { type Restored, restoredName, restoreFile } from "../workspace/tree.ts";
 import { page } from "./page.ts";
 
 type Body = Record<string, string>;
@@ -20,29 +21,39 @@ async function readBody(req: IncomingMessage): Promise<Body> {
   return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as Body;
 }
 
+/** What a person needs to know about a restored file, in the words of the page. */
+function describe(r: Restored): string {
+  const parts = [`${r.restored} marcadores restaurados`];
+  if (r.copied) parts[0] = `copiado tal cual (${r.copied})`;
+  if (r.unknown.length > 0) parts.push(`⚠ no están en la bóveda: ${r.unknown.join(" ")}`);
+  if (r.missing.length > 0) parts.push(`⚠ la IA dejó huecos: ${r.missing.join(" ")}`);
+  return parts.join(" · ");
+}
+
 async function convertFile(masker: Masker, body: Body): Promise<Body> {
   const name = basename(body.name ?? "archivo.txt");
   const dir = await mkdtemp(join(tmpdir(), "antifaz-"));
   try {
     const input = join(dir, name);
     await writeFile(input, Buffer.from(body.data ?? "", "base64"));
-    const masking = body.mode === "mask";
-    const output = outputPath(input, join(dir, "out"), masking ? ".antifaz" : ".restaurado");
     await mkdir(join(dir, "out"));
-    let count = 0;
-    await processFile(input, output, (text, header) => {
-      const reps = masking
-        ? masker.replacements(text, name, header)
-        : masker.vault.restorations(text);
-      count += reps.length;
-      return reps;
-    });
+    let output: string;
+    let summary: string;
+    if (body.mode === "mask") {
+      output = outputPath(input, join(dir, "out"), ".antifaz");
+      let count = 0;
+      await processFile(input, output, (text, header) => {
+        const reps = masker.replacements(text, name, header);
+        count += reps.length;
+        return reps;
+      });
+      summary = `${count} sustituciones`;
+    } else {
+      output = join(dir, "out", restoredName(masker.vault, input));
+      summary = describe(await restoreFile(masker.vault, input, output));
+    }
     await masker.vault.save();
-    return {
-      name: basename(output),
-      data: (await readFile(output)).toString("base64"),
-      summary: `${count} sustituciones`,
-    };
+    return { name: basename(output), data: (await readFile(output)).toString("base64"), summary };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -57,8 +68,7 @@ async function api(masker: Masker, route: string, body: Body): Promise<unknown> 
       return { text, count: findings.length };
     }
     case "/api/unmask": {
-      const { text, count } = vault.restore(body.text ?? "");
-      return { text, count };
+      return vault.restore(body.text ?? "");
     }
     case "/api/table":
       return { rows: rows(vault) };

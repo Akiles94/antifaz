@@ -1,6 +1,6 @@
 {
   "name": "antifaz",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Put a mask on your documents before you give them to an AI: local, reversible pseudonymisation of Spanish documents (DNI, NIE, CIF, IBAN, names, addresses…), consistent across documents.",
   "license": "MIT",
   "author": "Oscar Vinueza",

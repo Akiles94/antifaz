@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-12-18
 
 - **Breaking:** the default output folders are now in English: `masked` (was `enmascarados`) for
   `mask` and `restored` (was `restaurados`) for `unmask`. Restored single files end in

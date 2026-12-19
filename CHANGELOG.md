@@ -1,5 +1,40 @@
 # Changelog
 
+## Unreleased
+
+**Ecuador and Colombia.** The first Latin American countries, written as rule packs: each country is
+one file in `src/countries/` (rules, names, places), so the next ones are a file each.
+
+- New markers `CEDULA`, `RUC` and `NIT`. Ecuadorian cédulas (province, type digit and modulo 10) and
+  RUCs (person, private company and public body) are found by themselves; the NIT is found by
+  itself when its DIAN check digit fits. Colombian cédulas, `T.I.`, `C.E.` and short NITs have no
+  check digit and are found after their label ("C.C. 1.012.345.678", "cédula, la 79456123").
+- Case numbers: Ecuador's `17230-2023-01234`, Colombia's 23-digit radicado (with or without
+  separators), and `radicado`, `NUNC`, `proceso No.` after their label. Colombian property
+  registration numbers (`matrícula inmobiliaria 50C-1234567`) are `REF_CATASTRAL`.
+- Bank accounts after their label ("cuenta de ahorros del Banco X No. …"), plates next to the word
+  "placa" (`PBA-4821`, `ABC123`, `ABC12D`), and passports of the form letter + digits.
+- Phones: Ecuadorian mobiles and landlines, Colombian mobiles (300–359) and landlines (601–608).
+  A landline without separators is only taken next to a word such as "teléfono".
+- Addresses: Quito's grid with its cross street (`Av. Amazonas N24-123 y Colón`), Guayaquil's
+  blocks and plots (`Cdla. Kennedy Norte, Mz. 105 Solar 4`), a numbered address with its cross
+  street (`Av. 9 de Octubre 1234 y Pichincha`), Colombian grid addresses (`Cra. 15 A Bis # 120-22
+  Sur`, `Calle 72 # 10-34 Torre B Oficina 1201`, `Carrera 7 con Calle 72`) and six-digit postal
+  codes after their label. A street named by a number with no house number ("la calle 72", "la
+  Carrera 7 Sur") is no longer an address.
+- Companies: S.A.S. (also `S.A.S. BIC`), Ltda., Cía. Ltda., C.A., S.C.A., E.S.P. and E.P.; the
+  Spanish legal forms are unchanged. "Centro Comercial El Poblado" is a place, not a company.
+- People: `Abg.`, `Econ.`, `Mgs.`; `accionante`, `convocado`, `apoderado`…; "Apellidos y nombres:";
+  hand-made given names, surnames and places of both countries.
+- Public bodies of both countries (SRI, IESS, DIAN, Registraduría, Rama Judicial…) are kept as
+  context.
+- Fixed (Spain too): a salutation to a court ("SEÑOR JUEZ", "Señora Magistrada:") was masked as a
+  person because "Juez" is also a surname. It is only refused when it opens a name: "Carlos Juez"
+  is still masked.
+- Library: `ENTITY_TYPES` has the three new types. Evaluation: a set of five Ecuadorian and
+  Colombian documents and two clean texts (`npm run eval`). Measured with the Spanish engine alone
+  they scored 73.1 % coverage (49/67) and 90.0 % context (27/30).
+
 ## 0.3.0 — 2026-12-18
 
 - **Breaking:** the default output folders are now in English: `masked` (was `enmascarados`) for

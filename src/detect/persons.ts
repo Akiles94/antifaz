@@ -11,6 +11,7 @@ import {
 } from "../lexicon/names.ts";
 import { PLACE_NAMES } from "../lexicon/places.ts";
 import {
+  COURT_OFFICES,
   GREETINGS,
   NOT_A_NAME,
   PERSON_LABELS,
@@ -76,6 +77,7 @@ const isGiven = (word: string): boolean => GIVEN_NAMES.has(key(word));
 const isSurname = (word: string): boolean => SURNAME_SET.has(key(word));
 const isParticle = (word: string): boolean => PARTICLES.has(key(word));
 const isNoise = (word: string): boolean => NOT_A_NAME.has(key(word));
+const isOffice = (word: string): boolean => COURT_OFFICES.has(key(word));
 const isPlace = (name: string): boolean => PLACE_NAMES.has(normalize(name).replace(/\s+/gu, " "));
 /** Two surnames in a row, at least one of them hardly ever a common word ("Plaza Mayor" is not). */
 const surnamePair = (a: string, b: string): boolean =>
@@ -107,7 +109,8 @@ function plausible(name: string): boolean {
 
 function acceptable(name: string): boolean {
   if (!name || ORG_START.test(name) || isPlace(name)) return false;
-  return !isNoise(name.split(/[ \t,]+/u)[0] ?? "") && plausible(name);
+  const first = name.split(/[ \t,]+/u)[0] ?? "";
+  return !isNoise(first) && !isOffice(first) && plausible(name);
 }
 
 function fromGroup(re: RegExp, text: string, score: number, source: string): Finding[] {

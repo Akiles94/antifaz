@@ -6,7 +6,7 @@
 
 **Put a mask on your documents before you give them to an AI.**
 
-antifaz replaces the personal data in Spanish documents with typed markers (`[PERSONA_1]`,
+antifaz replaces the personal data in documents written in Spanish (Spain, Ecuador and Colombia) with typed markers (`[PERSONA_1]`,
 `[DNI_1]`, `[IBAN_1]`…) that keep the meaning, keeps every marker consistent across all your
 documents, gives you the equivalence table, and puts the real values back into the AI's answer.
 Everything runs on your machine: no model, no network calls, no telemetry, no runtime dependencies.
@@ -135,6 +135,7 @@ antifaz unmask ./caso-ia -o ./caso-final   # everything, with the real data back
 | Equivalence table | Marker, real value, every variant found, how many times and in which documents, and which rule found it. Excel, CSV, HTML (searchable), Markdown or JSON. |
 | Office files without breaking them | .docx and .pptx keep their formatting (a name split across bold and italic runs is still found), headers, footers, footnotes, comments and links; author metadata is removed. .xlsx cells are typed by their column header: under "Apellidos", "Torres" is a person. |
 | Spanish data, checked | DNI, NIE, CIF, NSS, IBAN and CCC with their check digits; phones in every Spanish grouping; Spanish addresses with floor and door; court and medical record numbers after their label. |
+| Ecuador and Colombia | Ecuadorian cédula and RUC and Colombian NIT with their check digits; cédulas, bank accounts, plates and case numbers by their label; mobiles and landlines of both countries; the addresses of Quito (`N24-123 y Colón`), Guayaquil (`Mz. 105 Solar 4`) and Colombian cities (`Calle 72 # 10-34`); S.A.S., Ltda. and Cía. Ltda. companies; names and places of both countries. Each country is one file in `src/countries/`. |
 | Encrypted vault | scrypt + AES-256-GCM, written atomically and readable only by you. |
 | Local web page | `antifaz ui` for colleagues who do not use a terminal: paste, mask, copy, restore, files, table. Listens on 127.0.0.1 only, behind a random token. |
 
@@ -144,16 +145,17 @@ antifaz unmask ./caso-ia -o ./caso-final   # everything, with the real data back
 |---|---|
 | `PERSONA` | D. Javier Martínez Ruiz · JOSÉ LUIS ZAMBRANO · Arrendataria: Ioana Popescu · Hola Marta, · soy Abdelkader Benali · SANCHIS MOLLÀ, VICENT · chat speakers |
 | `ORGANIZACION` | Construcciones Cano Hermanos, S.L. · Grupo Atlas · Pérez & García Abogados (public bodies such as courts, AEAT or the Seguridad Social are kept: they are context, not personal data) |
-| `DIRECCION` | C/ Alcalá 123, 4º B, 28009 · Rúa do Hórreo 27, 2º esq. · Polígono Industrial … nave 4 · 15702 Santiago |
+| `DIRECCION` | C/ Alcalá 123, 4º B, 28009 · Rúa do Hórreo 27, 2º esq. · Polígono Industrial … nave 4 · 15702 Santiago · Av. Amazonas N24-123 y Colón · Carrera 7 # 71-21 Torre B |
 | `DNI` `NIE` `CIF` `PASAPORTE` `NSS` `TARJETA_SANITARIA` | 12345678Z · X1234567L · B12345674 · 28/12345678/40 · CIP/TSI codes |
+| `CEDULA` `RUC` `NIT` | 1708452196 (Ecuador, check digit) · C.C. 1.012.345.678 (Colombia, after its label) · RUC 1792345618001 · NIT 901.234.567-7 |
 | `IBAN` `CUENTA` `TARJETA` | ES91 2100 0418 4502 0005 1332 (also with a typo) · 20-digit CCC · card numbers (Luhn) |
 | `TELEFONO` `EMAIL` `URL` `IP` | +34 612 34 56 78 · 91 456 78 90 · ana@gil.es |
-| `EXPEDIENTE` | Procedimiento Ordinario 123/2024 · NIG · NHC · historia clínica · póliza · nº colegiado |
+| `EXPEDIENTE` | Procedimiento Ordinario 123/2024 · NIG · NHC · historia clínica · póliza · nº colegiado · 17230-2023-01234 · radicado 11001310300120250012300 |
 | `MATRICULA` `REF_CATASTRAL` `FECHA_NACIMIENTO` | 1234 BCD · 20-character cadastral reference · fecha de nacimiento / data de naixement |
 
 Names are found without a language model: titles, form labels, greetings, signatures, chat
 speakers, self-introductions, and runs of capitalised words that start with one of 3,300 given
-names or hold two of 7,100 surnames from the INE (Spain's statistics office) frequency lists.
+names or hold two of 7,100 surnames from the INE (Spain's statistics office) frequency lists, plus hand-made lists for Ecuador and Colombia.
 Places that look like names ("Santiago de Compostela", "Palacio de la Magdalena") are kept.
 
 ## Measured results
@@ -172,6 +174,8 @@ dates, diagnoses, cities, legal terms) and still do.
 | Holdout | 3 | before any tuning | 94.4 % (34/36) · 86.7 % (13/15) | 100 % · 100 % |
 | Blind | 5 | after the rules were finished | 85.7 % (36/42) · 89.3 % (25/28) | 100 % · 100 % |
 | Clean (no personal data) | 5 texts, 567 words | after the INE lexicon | 4 false positives | 0 |
+| Ecuador and Colombia | 5 | together with the Ecuador and Colombia rules | 73.1 % coverage (49/67) · 90.0 % context (27/30), with the engine as it was before those rules | 100 % · 100 % |
+| Clean, Ecuador and Colombia | 2 texts, 220 words | together with the rules | 0 | 0 |
 
 ### How these numbers were measured
 
@@ -183,6 +187,7 @@ dates, diagnoses, cities, legal terms) and still do.
   towns that start with a given name, a public body taken for a company. After a fix, a set is no
   longer blind, so the **now** column only shows that nothing regressed. Every set runs in CI: a
   leak or a false positive fails the build.
+- The Ecuador and Colombia set was written **together with** the rules, so its "now" column shows that the formats it was designed around are covered, not how well they generalise; there is no blind run for it yet. Its 73.1 % is the honest "before". Running it, and probing with other phrasings, found and fixed a salutation ("Señor Juez:") masked as a person, a cross street left visible, a company suffix cut in half and "C.A." (comunidad autónoma) read as a company in Spanish texts.
 - The documents were written by the author of the rules. Real documents are messier: scans, tables
   pasted as text, nicknames, typos. **Always review the table before sharing a masked document**,
   and mark false positives with `antifaz exclude`.
@@ -234,12 +239,18 @@ precision. `ANTIFAZ_VAULT` and `ANTIFAZ_PASSPHRASE` set the vault and its passph
   without a name. antifaz masks identifiers, not every detail of a story.
 - **A single first name is only linked within its document.** "Marta" in another document gets its
   own marker, because linking it to "Marta Gil Ruiz" would be a guess.
+- **Ecuador and Colombia are new.** Their name lists are hand-made (a few hundred given names and
+  surnames each), not statistics like Spain's INE ones, so an uncommon name alone in a sentence is
+  more likely to be missed. Colombian cédulas have no check digit: they are found after their label
+  ("C.C.", "cédula…"), never by themselves. A bare 10-digit number starting with 3 is read as a mobile.
 
 ## Roadmap
 
-- **Latin America** in a later version: identifiers with their check digits (Mexico CURP and RFC,
-  Argentina CUIT/CUIL, Chile RUT, Colombia NIT, Peru RUC, Ecuador cédula…), local phone and address
-  formats, and given names and surnames from each country's statistics.
+- **More of Latin America**, one country per file in `src/countries/`: Mexico (CURP, RFC, CLABE),
+  Argentina (CUIT/CUIL, CBU), Chile (RUT), Peru (DNI, RUC, CCI), then Uruguay, Bolivia, Paraguay,
+  Venezuela and Central America.
+- **Name statistics** from each country's civil registry, like the INE ones for Spain, to replace
+  the hand-made lists of Ecuador and Colombia.
 
 ## Use it as a library
 

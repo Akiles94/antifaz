@@ -11,7 +11,17 @@ const SHEET = /^xl\/worksheets\/sheet\d+\.xml$/u;
 const ROW = /<row\b[^>]*>([\s\S]*?)<\/row>/gu;
 const CELL = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/gu;
 /** Numbers in these columns are identifiers, not amounts. */
-const NUMERIC_IDS = new Set(["DNI", "TELEFONO", "NSS", "IBAN", "CIF", "MATRICULA"]);
+const NUMERIC_IDS = new Set([
+  "DNI",
+  "TELEFONO",
+  "NSS",
+  "IBAN",
+  "CIF",
+  "CEDULA",
+  "RUC",
+  "NIT",
+  "MATRICULA",
+]);
 
 interface Cell {
   raw: string;

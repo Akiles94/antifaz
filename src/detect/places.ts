@@ -1,5 +1,6 @@
 // Postal addresses and organisations, Spanish style.
 
+import { PACK_ADDRESSES, PACK_ORG_KEYWORDS, PACK_ORG_SUFFIXES } from "../countries/index.ts";
 import { PLACE_NAMES } from "../lexicon/places.ts";
 import { END, LETTER, normalize, START, UPPER } from "../text.ts";
 import type { Finding } from "./finding.ts";
@@ -24,7 +25,7 @@ const POSTAL_TOWN = new RegExp(
   "dgu",
 );
 const POSTAL_LABEL =
-  /(?<![\p{L}\p{N}])(?:C\.?P\.?|c[oó]digo postal)\s*[:#]?\s*((?:0[1-9]|[1-4]\d|5[0-2])\d{3})(?!\d)/dgiu;
+  /(?<![\p{L}\p{N}])(?:C\.?P\.?|c[oó]digo postal)\s*[:#]?\s*((?:0[1-9]|[1-4]\d|5[0-2])\d{3}|\d{6})(?!\d)/dgiu;
 
 /** Whether the words start with a known town or province ("Santiago de Compostela", "Madrid"). */
 function isTown(words: string): boolean {
@@ -32,60 +33,75 @@ function isTown(words: string): boolean {
   return parts.some((_, i) => PLACE_NAMES.has(parts.slice(0, i + 1).join(" ")));
 }
 
-export function detectAddresses(text: string): Finding[] {
+/**
+ * Streets named by a number, as in Bogotá or Medellín: "Calle 72", "la Carrera 7 Sur y la Avenida 68".
+ * With no house number ("# 10-34") that is a street, not someone's address.
+ */
+const ONLY_STREETS =
+  /^(?:(?:Calle|Cl|Carrera|Cra|Kra|Avenida|Avda?|Diagonal|Transversal|Autopista|sur|norte|este|oeste|y|con|la|el|los|las|de|\d{1,3}[A-Za-z]?)(?![\p{L}\p{N}])\.?\s*)+$/iu;
+
+function address(start: number, raw: string, score: number, source: string): Finding {
+  const value = raw.replace(/[\s,.]+$/u, "");
+  return { start, end: start + value.length, type: "DIRECCION", text: value, score, source };
+}
+
+/** A postal code in the first group of a match, as an address finding. */
+function postalCode(m: RegExpMatchArray, score: number): Finding | null {
+  const at = m.indices?.[1];
+  if (!at || !m[1]) return null;
+  const source = "patron:codigo_postal";
+  return { start: at[0], end: at[1], type: "DIRECCION", text: m[1], score, source };
+}
+
+/** Streets with their number: the rules of every country pack, then the Spanish ones. */
+function streets(text: string): Finding[] {
   const out: Finding[] = [];
+  for (const rule of PACK_ADDRESSES) {
+    for (const m of text.matchAll(rule.regex)) {
+      out.push(address(m.index ?? 0, m[0], rule.score, rule.source));
+    }
+  }
   for (const m of text.matchAll(ADDRESS)) {
-    const value = m[0].replace(/[\s,.]+$/u, "");
-    const start = m.index ?? 0;
-    out.push({
-      start,
-      end: start + value.length,
-      type: "DIRECCION",
-      text: value,
-      score: 0.85,
-      source: "patron:direccion",
-    });
-  }
-  for (const m of text.matchAll(POSTAL_TOWN)) {
-    const at = m.indices?.[1];
-    if (!at || !m[1] || !(m[3] || isTown(m[2] ?? ""))) continue;
-    out.push({
-      start: at[0],
-      end: at[1],
-      type: "DIRECCION",
-      text: m[1],
-      score: 0.75,
-      source: "patron:codigo_postal",
-    });
-  }
-  for (const m of text.matchAll(POSTAL_LABEL)) {
-    const at = m.indices?.[1];
-    if (!at || !m[1]) continue;
-    out.push({
-      start: at[0],
-      end: at[1],
-      type: "DIRECCION",
-      text: m[1],
-      score: 0.8,
-      source: "patron:codigo_postal",
-    });
+    const found = address(m.index ?? 0, m[0], 0.85, "patron:direccion");
+    if (!ONLY_STREETS.test(found.text)) out.push(found);
   }
   return out;
 }
 
+/** Postal codes, before a known town or after their label ("C.P.", "código postal"). */
+function postalCodes(text: string): Finding[] {
+  const towns = [...text.matchAll(POSTAL_TOWN)]
+    .filter((m) => m[3] || isTown(m[2] ?? ""))
+    .map((m) => postalCode(m, 0.75));
+  const labelled = [...text.matchAll(POSTAL_LABEL)].map((m) => postalCode(m, 0.8));
+  return [...towns, ...labelled].filter((f): f is Finding => f !== null);
+}
+
+export function detectAddresses(text: string): Finding[] {
+  return [...streets(text), ...postalCodes(text)];
+}
+
 // ---------------------------------------------------------------------------------- organisations
 
-const SUFFIX =
+const SPANISH_SUFFIX =
   "(?:S\\.\\s?L\\.\\s?U\\.?|S\\.\\s?L\\.\\s?L\\.?|S\\.\\s?L\\.\\s?P\\.?|S\\.\\s?L\\.?|S\\.\\s?A\\.\\s?U\\.?|S\\.\\s?A\\.?|SLU|SLL|SLP|SAU|SL|SA|S\\.\\s?Coop\\.?(?:\\s?And\\.?)?|S\\.\\s?C\\.\\s?P\\.?|S\\.\\s?C\\.?|C\\.\\s?B\\.?|A\\.\\s?I\\.\\s?E\\.?|Sociedad\\s+(?:Limitada|An[oó]nima|Cooperativa)(?:\\s+(?:Unipersonal|Laboral|Profesional))?|Inc\\.?|Ltd\\.?|LLC|GmbH|B\\.\\s?V\\.?|S\\.\\s?p\\.\\s?A\\.?|S\\.\\s?r\\.\\s?l\\.?)";
+/**
+ * The legal forms of every country pack, then the Spanish ones. The packs go first: "S.A.S." must not
+ * be read as "S.A" (its dot is optional) with ".S." left over.
+ */
+const SUFFIX = `(?:${[...PACK_ORG_SUFFIXES, SPANISH_SUFFIX].join("|")})`;
 const ORG_TOKEN = `[${UPPER}0-9][\\p{L}\\p{N}&'’.\\-]*`;
 const ORG_WITH_SUFFIX = new RegExp(
   `${START}(${ORG_TOKEN}(?:[ \\t]+(?:de|del|la|las|los|y|i|e|&|${ORG_TOKEN})){0,7}),?[ \\t]+${SUFFIX}(?![${LETTER}])`,
   "gu",
 );
-const ORG_KEYWORD =
+const SPANISH_KEYWORDS =
   "(?:Grupo|Fundaci[oó]n|Asociaci[oó]n|Despacho|Bufete|Cl[ií]nica|Consultora|Asesor[ií]a|Gestor[ií]a|Inmobiliaria|Construcciones|Constructora|Transportes|Talleres|Distribuciones|Instalaciones|Reformas|Comercial|Industrias|Laboratorios?|Farmacia|[OÓ]ptica|Academia|Restaurante|Hotel|Hostal|Cooperativa|Mutua|Corporaci[oó]n|Compañ[ií]a|Empresa|Editorial|Agencia|Estudio)";
+const ORG_KEYWORD = `(?:${[SPANISH_KEYWORDS, ...PACK_ORG_KEYWORDS].join("|")})`;
+// "Centro Comercial El Poblado" is a place, not a company called "Comercial El Poblado".
+const NOT_AFTER = "(?<!(?:Centro|Zona|Parque|[ÁA]rea)[ \\t]+)";
 const ORG_WITH_PREFIX = new RegExp(
-  `${START}${ORG_KEYWORD}(?:[ \\t]+(?:de|del|la|las|los|y|e|i|&|${ORG_TOKEN})){1,6}`,
+  `${START}${NOT_AFTER}${ORG_KEYWORD}(?:[ \\t]+(?:de|del|la|las|los|y|e|i|&|${ORG_TOKEN})){1,6}`,
   "gu",
 );
 const ORG_WITH_TAIL = new RegExp(

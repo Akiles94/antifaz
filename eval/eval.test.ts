@@ -7,12 +7,14 @@ import { Vault } from "../src/vault/vault.ts";
 import { BLIND } from "./blind.ts";
 import { DEV, HOLDOUT } from "./cases.ts";
 import { CLEAN } from "./clean.ts";
+import { LATAM, LATAM_CLEAN } from "./latam.ts";
 import { scoreCase } from "./run.ts";
 
 describe.each([
   ["dev", DEV],
   ["holdout", HOLDOUT],
   ["blind", BLIND],
+  ["latam", LATAM],
 ])("%s cases", (_, cases) => {
   const masker = new Masker(new Vault());
   it.each(cases.map((c) => [c.name, c] as const))("%s", (_name, c) => {
@@ -34,7 +36,10 @@ describe.each([
 
 describe("clean texts", () => {
   const masker = new Masker(new Vault());
-  it.each(CLEAN.map((c) => [c.name, c] as const))("%s has nothing to mask", (_name, c) => {
-    expect(masker.mask(c.text, c.name).findings.map((f) => f.text)).toEqual([]);
-  });
+  it.each([...CLEAN, ...LATAM_CLEAN].map((c) => [c.name, c] as const))(
+    "%s has nothing to mask",
+    (_name, c) => {
+      expect(masker.mask(c.text, c.name).findings.map((f) => f.text)).toEqual([]);
+    },
+  );
 });

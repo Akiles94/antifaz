@@ -77,7 +77,7 @@ if (import.meta.main) {
     show,
   );
   report("Blind cases (written last, reported as first measured)", BLIND, show);
-  report("Latin America: Ecuador and Colombia (development cases)", LATAM, show);
+  report("Latin America: Ecuador, Colombia and Mexico (development cases)", LATAM, show);
   falsePositives("Clean texts", CLEAN, show);
-  falsePositives("Clean texts from Ecuador and Colombia", LATAM_CLEAN, show);
+  falsePositives("Clean texts from Ecuador, Colombia and Mexico", LATAM_CLEAN, show);
 }

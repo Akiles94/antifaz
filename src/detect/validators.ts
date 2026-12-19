@@ -79,13 +79,11 @@ export function isValidIban(value: string): boolean {
   return remainder === 1;
 }
 
-/** Payment card number (Luhn), 13 to 19 digits. */
-export function isValidCard(value: string): boolean {
-  const d = onlyDigits(value);
-  if (d.length < 13 || d.length > 19 || /^(\d)\1+$/u.test(d)) return false;
+/** Luhn checksum: the last digit completes the sum of the others, every second one doubled. */
+export function luhn(digits: string): boolean {
   let sum = 0;
-  for (let i = 0; i < d.length; i++) {
-    let n = Number(d[d.length - 1 - i]);
+  for (let i = 0; i < digits.length; i++) {
+    let n = Number(digits[digits.length - 1 - i]);
     if (i % 2 === 1) {
       n *= 2;
       if (n > 9) n -= 9;
@@ -93,4 +91,11 @@ export function isValidCard(value: string): boolean {
     sum += n;
   }
   return sum % 10 === 0;
+}
+
+/** Payment card number (Luhn), 13 to 19 digits. */
+export function isValidCard(value: string): boolean {
+  const d = onlyDigits(value);
+  if (d.length < 13 || d.length > 19 || /^(\d)\1+$/u.test(d)) return false;
+  return luhn(d);
 }

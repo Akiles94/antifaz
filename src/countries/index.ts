@@ -5,10 +5,11 @@ import type { Pattern } from "../detect/pattern.ts";
 import { colombia } from "./colombia.ts";
 import { ecuador } from "./ecuador.ts";
 import { latam } from "./latam.ts";
+import { mexico } from "./mexico.ts";
 import type { AddressRule, RulePack } from "./pack.ts";
 
 /** The shared Latin American rules first, then each country. */
-export const PACKS: readonly RulePack[] = [latam, ecuador, colombia];
+export const PACKS: readonly RulePack[] = [latam, ecuador, colombia, mexico];
 
 const all = <T>(pick: (pack: RulePack) => readonly T[] | undefined): T[] =>
   PACKS.flatMap((pack) => [...(pick(pack) ?? [])]);

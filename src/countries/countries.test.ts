@@ -25,7 +25,7 @@ const mask = (text: string): { text: string; found: string[] } => {
 
 describe("packs", () => {
   it("lists every pack once, with the shared rules first", () => {
-    expect(PACKS.map((p) => p.id)).toEqual(["LATAM", "EC", "CO"]);
+    expect(PACKS.map((p) => p.id)).toEqual(["LATAM", "EC", "CO", "MX"]);
   });
 });
 

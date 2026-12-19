@@ -1,9 +1,9 @@
-// LATAM cases: realistic documents from Ecuador and Colombia. All people, numbers and companies are
-// invented (identifiers carry valid check digits so they look real to the detectors).
+// LATAM cases: realistic documents from Ecuador, Colombia and Mexico. All people, numbers and
+// companies are invented (identifiers carry valid check digits so they look real to the detectors).
 //
-// These are DEVELOPMENT cases: they were written together with the Ecuador and Colombia rules, so
-// their numbers say the rules work on the formats they were designed for, not how they generalise.
-// The README reports the first run against the engine as it was before those rules existed.
+// These are DEVELOPMENT cases: they were written together with the rules of each country, so their
+// numbers say the rules work on the formats they were designed for, not how they generalise. The
+// README reports the first run against the engine as it was before those rules existed.
 
 import type { Case } from "./cases.ts";
 
@@ -187,9 +187,153 @@ TERCERA. NOTIFICACIONES. Al correo yeison.bedoya@gmail.com o al celular 31098765
     ],
     context: ["12/03/2025", "contador", "factura"],
   },
+  {
+    name: "mx-arrendamiento-cdmx",
+    text: `CONTRATO DE ARRENDAMIENTO DE CASA HABITACIÓN
+
+En la Ciudad de México, a 15 de enero de 2025, celebran el presente contrato, por una parte el C. Miguel Ángel Gómez Hernández, con RFC GOHM8503121A8, CURP GOHM850312HJCMRN05 y clave de elector GMHRMG85031214H300, en lo sucesivo EL ARRENDADOR; y por la otra la C. Laura Ramírez Pérez, con RFC RAPL9208152BA, en lo sucesivo LA ARRENDATARIA.
+
+PRIMERA. El inmueble objeto del contrato está ubicado en Av. Insurgentes Sur 1234, Int. 302, Col. Del Valle, Alcaldía Benito Juárez, C.P. 03100, Ciudad de México.
+SEGUNDA. La renta mensual es de $18,500.00 (dieciocho mil quinientos pesos 00/100 M.N.), que se pagará mediante transferencia a la CLABE 012180001234567899 de BBVA a nombre del arrendador.
+TERCERA. Para notificaciones, el arrendador señala el teléfono (55) 5123-4567 y el correo gomez.miguel85@gmail.com; la arrendataria, el celular 55 9876 5432. Como obligado solidario firma el señor Jorge Luis Soto Cruz.
+
+Miguel Ángel Gómez Hernández          Laura Ramírez Pérez`,
+    sensitive: [
+      "Miguel",
+      "Gómez",
+      "Hernández",
+      "GOHM8503121A8",
+      "GOHM850312HJCMRN05",
+      "GMHRMG85031214H300",
+      "Laura",
+      "Ramírez",
+      "Pérez",
+      "RAPL9208152BA",
+      "Insurgentes Sur 1234",
+      "03100",
+      "012180001234567899",
+      "5123-4567",
+      "gomez.miguel85@gmail.com",
+      "55 9876 5432",
+      "Jorge",
+      "Soto",
+    ],
+    context: [
+      "Ciudad de México",
+      "15 de enero de 2025",
+      "ARRENDADOR",
+      "ARRENDATARIA",
+      "$18,500.00",
+      "dieciocho mil quinientos pesos",
+      "BBVA",
+    ],
+  },
+  {
+    name: "mx-amparo-jalisco",
+    text: `JUICIO DE AMPARO INDIRECTO 1234/2024
+JUZGADO DE DISTRITO EN MATERIA ADMINISTRATIVA EN EL ESTADO DE JALISCO
+Guadalajara, Jalisco, a 3 de septiembre de 2024.
+
+C. JUEZ DE DISTRITO EN TURNO:
+
+Cuauhtémoc Villaseñor Zepeda, por mi propio derecho, con RFC VIZC800220KPA y CURP VIZC800220HJCLPM02, señalando como domicilio para oír y recibir notificaciones el ubicado en Calle Hidalgo No. 458, entre Juárez y Morelos, Col. Centro, Zapopan, Jalisco, C.P. 45100, y autorizando en términos amplios al Lic. Fernando Javier Orozco Cisneros, con cédula profesional 4567890, ante usted comparezco para promover juicio de amparo contra la resolución del Servicio de Administración Tributaria que determinó un crédito fiscal a mi cargo.
+
+Los hechos derivan de la carpeta de investigación FGJCDMX/CUH-3/UI-2 C/D/01234/05-2024, en la que figura como tercero interesado la sociedad Comercializadora del Pacífico, S.A.P.I. de C.V., y de la que conoce el Tribunal Colegiado en el toca 456/2023-II. Para cualquier aclaración me pueden llamar al (33) 3123-4567.
+
+Protesto lo necesario.
+Cuauhtémoc Villaseñor Zepeda`,
+    sensitive: [
+      "Cuauhtémoc",
+      "Villaseñor",
+      "Zepeda",
+      "VIZC800220KPA",
+      "VIZC800220HJCLPM02",
+      "Calle Hidalgo No. 458",
+      "45100",
+      "Fernando",
+      "Orozco",
+      "Cisneros",
+      "4567890",
+      "1234/2024",
+      "UI-2 C/D/01234/05-2024",
+      "Comercializadora del Pacífico",
+      "456/2023-II",
+      "3123-4567",
+    ],
+    context: [
+      "JUZGADO DE DISTRITO",
+      "JALISCO",
+      "Guadalajara, Jalisco",
+      "3 de septiembre de 2024",
+      "juicio de amparo",
+      "Servicio de Administración Tributaria",
+      "crédito fiscal",
+      "Tribunal Colegiado",
+    ],
+  },
+  {
+    name: "mx-constancia-laboral-imss",
+    text: `CONSTANCIA DE SITUACIÓN LABORAL
+
+Embotelladora del Norte, S.A. de C.V., con RFC ENO070703AB6 y domicilio en Blvd. Díaz Ordaz 1250, Col. Santa María, Monterrey, Nuevo León, C.P. 64650, hace constar que la C. Xóchitl Quezada Olvera, con CURP QUOX890717MNLZLC05, RFC QUOX890717AB8 y número de seguridad social 84729163059, labora en esta empresa desde el 1 de agosto de 2019 como analista, con un salario diario integrado de $850.00 y está inscrita en el Instituto Mexicano del Seguro Social (IMSS).
+
+Su sueldo se deposita en la cuenta CLABE 014180009876543213 de Santander. Para verificar los datos, comunicarse al (81) 8123-4567 con la Lic. María Fernanda Treviño Garza, jefa de Recursos Humanos, o con el Ing. Ricardo Garza Lozano en ricardo.garza@embotelladoranorte.com.mx.
+
+Se expide a solicitud de la interesada para trámites de crédito Infonavit.`,
+    sensitive: [
+      "Embotelladora del Norte",
+      "ENO070703AB6",
+      "Díaz Ordaz 1250",
+      "64650",
+      "Xóchitl",
+      "Quezada",
+      "Olvera",
+      "QUOX890717MNLZLC05",
+      "QUOX890717AB8",
+      "84729163059",
+      "014180009876543213",
+      "8123-4567",
+      "Fernanda",
+      "Treviño",
+      "Ricardo",
+      "Garza",
+      "ricardo.garza@embotelladoranorte.com.mx",
+    ],
+    context: [
+      "CONSTANCIA DE SITUACIÓN LABORAL",
+      "Monterrey, Nuevo León",
+      "1 de agosto de 2019",
+      "analista",
+      "$850.00",
+      "Instituto Mexicano del Seguro Social",
+      "IMSS",
+      "Santander",
+      "Recursos Humanos",
+      "Infonavit",
+    ],
+  },
+  {
+    name: "mx-chat-whatsapp",
+    text: `[12/03/2025, 10:15] María Guadalupe López: Hola Cuauhtémoc, ya hablé con el contador
+[12/03/2025, 10:16] Cuauhtémoc Villaseñor: Perfecto. ¿Le pasaste el RFC de la empresa? Es ABE150625QZ3
+[12/03/2025, 10:17] María Guadalupe López: Sí, y mi CURP también, es LOVM780930MPLPZR02. Si necesita llamarme es al +52 55 1234 5678
+[12/03/2025, 10:19] Cuauhtémoc Villaseñor: Listo, yo le escribo al correo cvillasenor@outlook.com. La factura sale a nombre de Abarrotes La Esperanza, S.A. de C.V.`,
+    sensitive: [
+      "Guadalupe",
+      "López",
+      "Cuauhtémoc",
+      "Villaseñor",
+      "ABE150625QZ3",
+      "LOVM780930MPLPZR02",
+      "55 1234 5678",
+      "cvillasenor@outlook.com",
+      "Abarrotes La Esperanza",
+    ],
+    context: ["12/03/2025", "contador", "factura"],
+  },
 ];
 
-/** Ordinary Ecuadorian and Colombian texts with no personal data: all of it is context. */
+/** Ordinary Ecuadorian, Colombian and Mexican texts with no personal data: all of it is context. */
 export const LATAM_CLEAN: Array<{ name: string; text: string }> = [
   {
     name: "noticia-ecuador",
@@ -202,5 +346,11 @@ La Universidad San Francisco de Quito y la Escuela Politécnica Nacional present
     text: `La DIAN reportó un recaudo récord en Bogotá, Medellín, Cali y Barranquilla durante el primer semestre. El Ministerio de Hacienda y Crédito Público anunció que el Banco de la República mantendrá su tasa de interés, mientras la Corte Constitucional estudia una demanda contra la reforma pensional. La Superintendencia de Industria y Comercio y la Contraloría General de la República pidieron más transparencia a las empresas de servicios públicos.
 
 En Antioquia, Santander y el Valle del Cauca, las cámaras de comercio impulsan la Ruta del Café y el turismo hacia Cartagena, Santa Marta y el Eje Cafetero. La Universidad Nacional de Colombia y la Universidad de los Andes publicaron un informe sobre la movilidad en la Avenida Caracas y la Carrera Séptima.`,
+  },
+  {
+    name: "noticia-mexico",
+    text: `El Servicio de Administración Tributaria informó que la recaudación creció 6 % en el primer trimestre, impulsada por la Ciudad de México, Jalisco y Nuevo León. El Banco de México mantuvo su tasa de interés, mientras la Suprema Corte de Justicia de la Nación analiza una reforma al Código Fiscal de la Federación. En Guadalajara, Monterrey y Puebla, las cámaras de comercio piden agilizar los trámites ante el Instituto Mexicano del Seguro Social (IMSS) y el Infonavit.
+
+La Universidad Nacional Autónoma de México y el Instituto Politécnico Nacional presentaron un estudio sobre el transporte en Paseo de la Reforma, la Avenida Insurgentes y el Periférico. Las fiestas patrias del 16 de septiembre atraen turistas a Oaxaca, Yucatán y Quintana Roo, y los murales del Centro Histórico se remontan a siglos antes de nuestra era, hacia el año 500 a. C.`,
   },
 ];

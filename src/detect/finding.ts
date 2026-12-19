@@ -12,6 +12,8 @@ export const ENTITY_TYPES = [
   "CEDULA",
   "RUC",
   "NIT",
+  "CURP",
+  "RFC",
   "NSS",
   "TARJETA_SANITARIA",
   "IBAN",

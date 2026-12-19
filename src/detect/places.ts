@@ -24,8 +24,7 @@ const POSTAL_TOWN = new RegExp(
   `(?<![\\p{L}\\p{N}.,])((?:0[1-9]|[1-4]\\d|5[0-2])\\d{3})[ \\t]+(${UPPER}[\\p{L}'’-]+(?:[ \\t]+(?:(?:de|del|la|el|les|d['’])[ \\t]*)?${UPPER}[\\p{L}'’-]+){0,3})([ \\t]*\\()?`,
   "dgu",
 );
-const POSTAL_LABEL =
-  /(?<![\p{L}\p{N}])(?:C\.?P\.?|c[oó]digo postal)\s*[:#]?\s*((?:0[1-9]|[1-4]\d|5[0-2])\d{3}|\d{6})(?!\d)/dgiu;
+const POSTAL_LABEL = /(?<![\p{L}\p{N}])(?:C\.?P\.?|c[oó]digo postal)\s*[:#]?\s*(\d{5,6})(?!\d)/dgiu;
 
 /** Whether the words start with a known town or province ("Santiago de Compostela", "Madrid"). */
 function isTown(words: string): boolean {
@@ -90,7 +89,8 @@ const SPANISH_SUFFIX =
  * be read as "S.A" (its dot is optional) with ".S." left over.
  */
 const SUFFIX = `(?:${[...PACK_ORG_SUFFIXES, SPANISH_SUFFIX].join("|")})`;
-const ORG_TOKEN = `[${UPPER}0-9][\\p{L}\\p{N}&'’.\\-]*`;
+// A number that ends a sentence ("…teléfono 5123-4567. Acme S.A.") is not the first word of a company.
+const ORG_TOKEN = `(?!\\d[\\d\\-]*\\.(?:[ \\t]|$))[${UPPER}0-9][\\p{L}\\p{N}&'’.\\-]*`;
 const ORG_WITH_SUFFIX = new RegExp(
   `${START}(${ORG_TOKEN}(?:[ \\t]+(?:de|del|la|las|los|y|i|e|&|${ORG_TOKEN})){0,7}),?[ \\t]+${SUFFIX}(?![${LETTER}])`,
   "gu",

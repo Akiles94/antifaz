@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+**Mexico.** The third country pack, `src/countries/mexico.ts`.
+
+- New markers `CURP` and `RFC`. A CURP is found by itself when its shape, birth date and check digit
+  fit (and after the label "CURP" even with a typo); an RFC (12 characters for a company, 13 for a
+  person, separators and lower case allowed) is found by itself when its date exists and its check
+  digit fits, and after the label "RFC", "R.F.C." or "registro federal de contribuyentes" in any
+  shape, even cut short. The generic `XAXX010101000` and `XEXX010101000` are not masked.
+- CLABE (18 digits, alone or in groups, check digit and a real bank code) and the label "CLABE" are
+  `CUENTA`. IMSS numbers (11 digits, Luhn) are `NSS` after their label. The INE voter key
+  (`clave de elector`) and the `cédula profesional` are `CEDULA`.
+- Case numbers: `juicio de amparo (directo|indirecto)`, `amparo directo`, `toca`, `causa penal`,
+  `averiguación previa` and `juicio oral|ejecutivo|ordinario …` followed by `123/2024` (also
+  `456/2023-II`), and `carpeta de investigación`, `NUC`, `NIC` with the alphanumeric files of the
+  prosecutors (`FGJCDMX/CUH-3/UI-2 C/D/01234/05-2024`).
+- Phones: `55 1234 5678`, `(33) 3123-4567`, `81-1234-5678`, `55 12 34 56 78`, `(442) 123 4567`,
+  `722-123-4567` (`+52` was already read). Plates (`ABC-123-D`, `ABC-12-34`, `A12-BCD`, `123-ABC`)
+  next to "placas" or a vehicle.
+- Addresses: Mexican streets, avenues, boulevards, calzadas, privadas and ejes with their number
+  (`#`, `No.`, `s/n`, `12-B`), `Int.`/`Ext.`/`Depto.`/`Lote`/`Mz.` units, "entre X y Y", colonia,
+  alcaldía or municipio and `C.P.`, all in one (`Av. Insurgentes Sur 1234, Int. 302, Col. Del Valle,
+  Alcaldía Benito Juárez, C.P. 03100`); `Mz. 5 Lt. 12, Col. Santa María`. A postal code after its
+  label may now be any five digits (Mexico's go up to 99998).
+- Companies: S.A. de C.V., S. de R.L. (de C.V.), S.A.P.I. (de C.V.), S.A.B. (de C.V.), S.N.C.,
+  S. en C., I.A.P., A.C. and "Sociedad Anónima de Capital Variable", with or without dots and in
+  capitals. "500 A.C." and "siglo V A.C." (before Christ) are not companies. "Abarrotes",
+  "Papelería", "Refaccionaria"… start a company name.
+- People: `ciudadano`, `quejoso`, `agraviado`, `imputado`, `Dip.`, `Sen.`, `Gral.`; labels such as
+  "Quejoso:", "Tercero interesado:", "Albacea:", "Obligado solidario:"; hand-made given names,
+  surnames and places of Mexico. A lone "Guadalupe" (also a street and a colonia) is not a person.
+- Public bodies (SAT, IMSS, ISSSTE, Infonavit, CONDUSEF, SCJN, FGR, INE…) are kept as context.
+- Fixed (Spain too): a number that ends a sentence was taken for the first word of the company
+  that follows ("Pedido número 20231. Hnos. García, S.L." was one company; so was a phone number
+  before "Embotelladora del Norte, S.A. de C.V.", which left its area code visible).
+- Library: `ENTITY_TYPES` has `CURP` and `RFC`; `luhn` is exported from `validators.ts`.
+  Spreadsheet headers `CURP`, `RFC`, `CLABE`, `IMSS`, `Clave de elector` and `INE` type their column.
+- Evaluation: four Mexican documents (a lease, an amparo, a payroll certificate and a chat) and one
+  clean text. Measured with the engine as it was before the Mexican rules they scored 58.3 %
+  coverage (35/60) and 96.4 % context (27/28).
+
 **Ecuador and Colombia.** The first Latin American countries, written as rule packs: each country is
 one file in `src/countries/` (rules, names, places), so the next ones are a file each.
 

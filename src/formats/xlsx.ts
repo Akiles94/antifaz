@@ -20,6 +20,7 @@ const NUMERIC_IDS = new Set([
   "CEDULA",
   "RUC",
   "NIT",
+  "CUENTA",
   "MATRICULA",
 ]);
 

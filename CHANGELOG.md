@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-20
 
 **Argentina.** The fourth country pack, `src/countries/argentina.ts`.
 

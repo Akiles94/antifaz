@@ -175,6 +175,41 @@ function fromSequences(text: string): Finding[] {
     .filter((f): f is Finding => f !== null);
 }
 
+const TITLE_KEYS = new Set([...TITLE_ABBREVIATIONS, ...TITLE_WORDS].map((t) => key(t)));
+const isTitle = (word: string): boolean => TITLE_KEYS.has(key(word).replace(/\.$/u, ""));
+
+/** Whether a joiner at word `i` starts a second person: a given name, or a title before one. */
+function startsPerson(words: RegExpMatchArray[], i: number): boolean {
+  const next = words[i + 1]?.[0] ?? "";
+  if (i < 2 || !/^[yei]$/iu.test(words[i]?.[0] ?? "")) return false;
+  if (isTitle(next)) return true;
+  // "Santiago" is also a surname: "Gómez y Santiago" is one name, "Pérez y María López" is two.
+  return isGiven(next) && (!isSurname(next) || isSurname(words[i + 2]?.[0] ?? ""));
+}
+
+/**
+ * "Juan Pérez y María López" is two people, not one: a name is cut where "y", "e" or "i" is followed
+ * by a given name (or a title), once a full name has come before. "Ortega y Gasset" stays whole.
+ */
+function splitJoined(f: Finding): Finding[] {
+  const words = [...f.text.matchAll(/\S+/gu)];
+  const at = words.findIndex((_, i) => startsPerson(words, i));
+  const joiner = words[at];
+  const next = words[at + 1];
+  if (!joiner || !next) return [f];
+  // A title ("Dña.") is not part of the name that follows it.
+  const first = isTitle(next[0]) ? words[at + 2] : next;
+  const headText = f.text.slice(0, joiner.index).trimEnd();
+  const head: Finding = { ...f, end: f.start + headText.length, text: headText };
+  if (!first) return [head];
+  const tail: Finding = {
+    ...f,
+    start: f.start + (first.index ?? 0),
+    text: f.text.slice(first.index),
+  };
+  return [head, ...splitJoined(tail)];
+}
+
 export function detectPersons(text: string): Finding[] {
   return [
     ...fromGroup(TITLE, text, 0.85, "regla:tratamiento"),
@@ -185,5 +220,5 @@ export function detectPersons(text: string): Finding[] {
     ...fromGroup(INVERTED, text, 0.85, "regla:etiqueta"),
     ...fromGroup(INTRO, text, 0.75, "regla:presentacion"),
     ...fromSequences(text),
-  ];
+  ].flatMap(splitJoined);
 }

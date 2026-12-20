@@ -32,9 +32,19 @@
   "Quejoso:", "Tercero interesado:", "Albacea:", "Obligado solidario:"; hand-made given names,
   surnames and places of Mexico. A lone "Guadalupe" (also a street and a colonia) is not a person.
 - Public bodies (SAT, IMSS, ISSSTE, Infonavit, CONDUSEF, SCJN, FGR, INE…) are kept as context.
-- Fixed (Spain too): a number that ends a sentence was taken for the first word of the company
-  that follows ("Pedido número 20231. Hnos. García, S.L." was one company; so was a phone number
-  before "Embotelladora del Norte, S.A. de C.V.", which left its area code visible).
+- Fixed (Spain too), found while testing the Mexican rules:
+  - `a.C.` and `d.C.` (before and after Christ) were read as the street "C." ("500 A.C. y 5 años"
+    became an address), and a conjunction was read as the letter of a house number ("C. Mayor 5 y la
+    C/ de la Paz" swallowed the "y").
+  - A number that ended a sentence was taken for the first word of the company that follows
+    ("Pedido número 20231. Hnos. García, S.L." was one company; so was a phone number before
+    "Embotelladora del Norte, S.A. de C.V.", which left its area code visible).
+  - Two companies joined by "y" were one ("Casa Hogar A.C. y Servicios Integrales S.L."), and a name
+    such as "Hermanos Ruiz y Compañía, S.L." was cut at "Compañía", leaving "Hermanos Ruiz" visible.
+  - Two people joined by "y", "e" or "i" were one ("Juan Pérez y María López"); they are now two,
+    while "Ortega y Gasset" stays whole.
+  - The word inside a marker counted as context: after `[MATRICULA_1]`, any plate-like text nearby
+    was masked, so masking an already masked text changed it.
 - Library: `ENTITY_TYPES` has `CURP` and `RFC`; `luhn` is exported from `validators.ts`.
   Spreadsheet headers `CURP`, `RFC`, `CLABE`, `IMSS`, `Clave de elector` and `INE` type their column.
 - Evaluation: four Mexican documents (a lease, an amparo, a payroll certificate and a chat) and one

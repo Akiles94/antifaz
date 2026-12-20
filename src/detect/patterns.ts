@@ -203,8 +203,12 @@ const SPANISH: Pattern[] = [
 // Country packs go first: when two rules score the same on the same text, the first one stays.
 const PATTERNS: readonly Pattern[] = [...PACK_PATTERNS, ...SPANISH];
 
+/** "[MATRICULA_1]": a marker already in the text says nothing about what comes after it. */
+const MARKER = /\[[A-Z][A-Z_]*_\d+\]/gu;
+
 function hasContext(text: string, start: number, words: readonly string[]): boolean {
-  const before = stripAccents(text.slice(Math.max(0, start - 45), start)).toLowerCase();
+  const window = text.slice(Math.max(0, start - 45), start).replace(MARKER, " ");
+  const before = stripAccents(window).toLowerCase();
   return words.some((w) => before.includes(w));
 }
 

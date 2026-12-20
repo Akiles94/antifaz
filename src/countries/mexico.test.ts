@@ -121,6 +121,20 @@ describe("Mexican phones and plates", () => {
     expect(patterns("Total 1 234 567 8901 pesos; folio 2024 55 1234", "TELEFONO")).toEqual([]);
   });
 
+  it("leaves toll-free numbers of businesses alone", () => {
+    expect(patterns("Llame al 800 123 4567 o al (900) 123-4567", "TELEFONO")).toEqual([]);
+  });
+
+  it("does not take the word in a marker for the context of the next plate", () => {
+    const text =
+      "Placas ABC-123-D, ABC-12-34 y 123-ABC. El lote nuevo de piezas del almacén central trae el código ABC-98-76.";
+    const r = new Masker(new Vault()).mask(text);
+    expect(r.text).toBe(
+      "Placas [MATRICULA_1], [MATRICULA_2] y [MATRICULA_3]. El lote nuevo de piezas del almacén central trae el código ABC-98-76.",
+    );
+    expect(new Masker(new Vault()).mask(r.text).text).toBe(r.text);
+  });
+
   it("finds plates only next to 'placas' or a vehicle", () => {
     expect(patterns("Placas ABC-123-D del automóvil y la camioneta A12-BCD", "MATRICULA")).toEqual([
       "ABC-123-D",
@@ -193,6 +207,20 @@ describe("Mexican addresses", () => {
     ]);
   });
 
+  it("needs a street name, or a number with its mark: 'calle 5 de 6' is no address", () => {
+    expect(addresses("El eje 5 de 6 del informe y la calle 5 de 6 de la tabla.")).toEqual([]);
+    expect(addresses("Calle 60 No. 500, Col. Centro y Eje 5 Norte #123")).toEqual([
+      "Calle 60 No. 500, Col. Centro",
+      "Eje 5 Norte #123",
+    ]);
+  });
+
+  it("stops at the end of the sentence and keeps the next one apart", () => {
+    expect(addresses("Vive en Calle Hidalgo 45, Col. Centro. Juan Pérez la visita.")).toEqual([
+      "Calle Hidalgo 45, Col. Centro",
+    ]);
+  });
+
   it("does not take a street without a number, or a colonia alone, for an address", () => {
     expect(addresses("Paseo de la Reforma, la Avenida Insurgentes y el Periférico.")).toEqual([]);
   });
@@ -222,6 +250,12 @@ describe("Mexican companies and people", () => {
 
   it("does not take 'a. C.' or '500 A.C.' (before Christ) for a company", () => {
     expect(orgs("En el siglo V A.C. y hacia el 500 A.C. nació")).toEqual([]);
+  });
+
+  it("reads two Mexican companies joined by 'y' as two", () => {
+    expect(
+      orgs("Fundación Casa Hogar A.C. y Servicios Integrales S. de R.L. de C.V. firmaron."),
+    ).toEqual(["Fundación Casa Hogar A.C.", "Servicios Integrales S. de R.L. de C.V."]);
   });
 
   it("gives 'Distribuidora Azteca' and its S.A. de C.V. name the same marker", () => {

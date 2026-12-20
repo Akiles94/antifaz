@@ -206,14 +206,15 @@ const PATTERNS: Pattern[] = [
     score: 0.8,
   },
   // Everywhere else a three-digit area code and seven digits: "(442) 123 4567", "722-123-4567".
+  // 800 and 900 are toll-free numbers of businesses.
   {
     type: "TELEFONO",
-    regex: rx(`${B}\\([2-9]\\d{2}\\)${SEP}?\\d{3}${SEP}?\\d{4}${E}`),
+    regex: rx(`${B}\\((?!(?:800|900)\\))[2-9]\\d{2}\\)${SEP}?\\d{3}${SEP}?\\d{4}${E}`),
     score: 0.8,
   },
   {
     type: "TELEFONO",
-    regex: rx(`(?<!\\d${SEP})${B}[2-9]\\d{2}${SEP}\\d{3}${SEP}\\d{4}${E}`),
+    regex: rx(`(?<!\\d${SEP})${B}(?!(?:800|900)${SEP})[2-9]\\d{2}${SEP}\\d{3}${SEP}\\d{4}${E}`),
     score: 0.7,
   },
   // Plates differ by state: "ABC-123-D", "ABC-12-34", "A12-BCD", "123-ABC". Only next to "placas".
@@ -232,17 +233,32 @@ const PATTERNS: Pattern[] = [
 
 const VIA =
   "(?:Avenida|Av(?:da)?\\.|Calle|Boulevard|Bulevar|Blvd\\.?|Bvd\\.?|Calzada|Calz\\.|Cerrada|Cda\\.|Privada|Priv\\.|Andador|Prolongaci[oó]n|Prol\\.|Perif[eé]rico|Eje|Circuito|Cto\\.|Retorno|Paseo|Camino|Carretera|Callej[oó]n|Fraccionamiento|Fracc\\.|Diagonal|Viaducto|Rinconada|Pasaje)";
-/** A word of a street or colonia: capitalised, with a dot only after an initial or a common title. */
-const WORD =
-  "(?:(?:Gral|Dr|Dra|Lic|Ing|Prof|Cnel|Cap|Sta|Sto|Mtro|Gob|Pdte|Fco|Prol|Calz|Cda)\\.|\\p{Lu}\\.|\\p{Lu}[\\p{L}\\p{N}'’\\-]*|\\d+|de|del|la|las|los|el|y)";
-const NAME = `${WORD}(?:[ \\t]+${WORD}){0,6}`;
-const SHORT_NAME = `${WORD}(?:[ \\t]+${WORD}){0,3}`;
-/** "1234", "No. 45", "#45-B", "s/n": the number of the building. */
-const HOUSE = `(?:(?:,[ \\t]*|[ \\t]+)(?:(?:#|(?i:n[oº°]\\.?|n[uú]m\\.?|nro\\.?))[ \\t]*)?\\d{1,5}[A-Za-z]?(?:[ \\t]*[-–/][ \\t]*(?:\\d{1,5}[A-Za-z]?|[A-Z](?![\\p{L}])))?|(?:,[ \\t]*|[ \\t]+)s/n)`;
+/** A capitalised word of a name, or an abbreviation that has its dot: "Gral.", "J.". */
+const CAP =
+  "(?:(?:Gral|Dr|Dra|Lic|Ing|Prof|Cnel|Cap|Sta|Sto|Mtro|Gob|Pdte|Fco|Prol|Calz|Cda)\\.|\\p{Lu}\\.|\\p{Lu}[\\p{L}\\p{N}'’\\-]*)";
+const CONNECTOR = "(?:de|del|la|las|los|el)";
+/**
+ * A name: some leading numbers or connectors ("5 de", "16 de", "de los"), one real capitalised word and
+ * more of them ("Insurgentes Sur", "Manuel Ávila Camacho"). A number or a "y" in the middle ends it.
+ */
+const SHORT_NAME = `(?:(?:\\d{1,2}|${CONNECTOR})[ \\t]+){0,3}\\p{Lu}[\\p{L}\\p{N}'’\\-]+(?:[ \\t]+(?:${CAP}|${CONNECTOR})){0,3}`;
+const NAME = `(?:(?:\\d{1,2}|${CONNECTOR})[ \\t]+){0,3}\\p{Lu}[\\p{L}\\p{N}'’\\-]+(?:[ \\t]+(?:${CAP}|${CONNECTOR}|y[ \\t]+${CAP})){0,6}`;
+/** "Calle 60 No. 500", "Eje 5 Norte #123": a street named by its number. */
+const NUMBERED = "\\d{1,3}(?:[ \\t]+(?:Norte|Sur|Oriente|Poniente|Bis|[A-Z](?![\\p{L}])))*";
+const MARK = "(?:#|(?:No|NO|N[º°])\\.?|n[º°]\\.?|(?i:n[uú]m\\.?|nro\\.?))[ \\t]*";
+const BEFORE = "(?:,[ \\t]*|[ \\t]+)";
+/** "45", "45B", "45 B", "12-B", "3-4": the number of the building, with its letter. */
+const NUMBER =
+  "\\d{1,5}(?:[A-Za-z]|[ \\t][A-Z](?![\\p{L}\\p{N}.]))?(?:[ \\t]*[-–/][ \\t]*(?:\\d{1,5}[A-Za-z]?|[A-Z](?![\\p{L}])))?";
+/** "1234", "No. 45", "#45-B", "s/n". */
+const HOUSE = `(?:${BEFORE}(?:${MARK})?${NUMBER}|${BEFORE}s/n)`;
+/** "calle 5 de 6" is no address: with no name, the number of the building needs its mark. */
+const STREET = `(?:${NAME}${HOUSE}|${NUMBERED}${BEFORE}${MARK}${NUMBER})`;
 const UNIT_VALUE = "(?:\\d{1,5}[A-Za-z]?|[A-Z](?![\\p{L}]))";
 /** "Int. 302", "Depto. 4B", "Mz. 5 Lt. 12": what comes after the building number. */
 const UNIT = `(?:,?[ \\t]*(?i:Int\\.?|Interior|Ext\\.?|Exterior|Depto\\.?|Dpto\\.?|Departamento|Lote|Lt\\.?|Mz\\.?|Mza\\.?|Manzana|Edificio|Edif\\.?|Torre|Piso|Local|Oficina|Of\\.?|Nivel|Despacho)[ \\t.]*${UNIT_VALUE})*`;
-const CROSS = `(?:,?[ \\t]+(?i:entre|esq\\.|esquina(?:[ \\t]+con)?)[ \\t]+${SHORT_NAME})?`;
+/** "entre Juárez y Morelos", "esquina con Morelos". */
+const CROSS = `(?:,?[ \\t]+(?i:entre|esq\\.|esquina(?:[ \\t]+con)?)[ \\t]+${SHORT_NAME}(?:[ \\t]+(?:y|e)[ \\t]+${SHORT_NAME})?)?`;
 /** "Col. Del Valle", "Fracc. Las Palmas": the neighbourhood. */
 const COLONIA = `(?:,?[ \\t]*(?i:Col\\.?|Colonia|Fracc\\.?|Fraccionamiento|Barrio|Unidad[ \\t]+Habitacional|Pueblo|Ejido|Residencial)[ \\t]+${SHORT_NAME})`;
 const ALCALDIA = `(?:,?[ \\t]*(?i:Alcald[ií]a|Delegaci[oó]n|Del\\.|Municipio|Mpio\\.?)[ \\t]+${SHORT_NAME})?`;
@@ -252,7 +268,7 @@ const ADDRESSES: AddressRule[] = [
   {
     // "Av. Insurgentes Sur 1234, Int. 302, Col. Del Valle, Alcaldía Benito Juárez, C.P. 03100"
     regex: new RegExp(
-      `${START}(?i:${VIA})[ \\t]+${NAME}${HOUSE}${UNIT}${CROSS}${COLONIA}?${ALCALDIA}${POSTAL}`,
+      `${START}(?i:${VIA})[ \\t]+${STREET}${UNIT}${CROSS}${COLONIA}?${ALCALDIA}${POSTAL}`,
       "gu",
     ),
     score: 0.9,

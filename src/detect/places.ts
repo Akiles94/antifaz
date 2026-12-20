@@ -6,17 +6,17 @@ import { END, LETTER, normalize, START, UPPER } from "../text.ts";
 import type { Finding } from "./finding.ts";
 
 const VIA =
-  "(?:Gran V[ií]a|C/|C\\.|Calle|Cl\\.|Avda\\.?|Av\\.|Avenida|Avinguda|Etorbidea|P[ºo]\\.|P\\.º|Paseo|Passeig|Pg\\.|Pza\\.?|Plaza|Pl\\.|Plaça|Ctra\\.?|Carretera|Camino|Cno\\.|Ronda|Rda\\.|Traves[ií]a|Trav\\.|Glorieta|Gta\\.|Rambla|Bulevar|Urb\\.|Urbanizaci[oó]n|Pol[ií]gono|Pol\\.\\s?Ind\\.|Barrio|Bº|Callej[oó]n|Cuesta|Pasaje|Pje\\.|Carrer|R[uú]a|Kalea|Lugar|Lg\\.|Partida|Plazuela|Costanilla|Carrera)";
+  "(?:Gran V[ií]a|C/|(?<![aAdD]\\.[ \\t]?)C\\.|Calle|Cl\\.|Avda\\.?|Av\\.|Avenida|Avinguda|Etorbidea|P[ºo]\\.|P\\.º|Paseo|Passeig|Pg\\.|Pza\\.?|Plaza|Pl\\.|Plaça|Ctra\\.?|Carretera|Camino|Cno\\.|Ronda|Rda\\.|Traves[ií]a|Trav\\.|Glorieta|Gta\\.|Rambla|Bulevar|Urb\\.|Urbanizaci[oó]n|Pol[ií]gono|Pol\\.\\s?Ind\\.|Barrio|Bº|Callej[oó]n|Cuesta|Pasaje|Pje\\.|Carrer|R[uú]a|Kalea|Lugar|Lg\\.|Partida|Plazuela|Costanilla|Carrera)";
 const NAME_TOKEN = `(?:[${UPPER}0-9][\\p{L}\\p{N}'’.\\-]*|de|del|la|las|los|el|y|i|d'|l'|dels|da|do)`;
 const NUMBER =
-  "(?:,?\\s*(?:parcela|nave|km\\.?|kil[oó]metro)\\s*\\d+(?:[.,]\\d+)?|,?\\s*(?:n[º°o]\\.?|núm\\.?|num\\.?|#)?\\s*\\d+(?![º°ª\\d])(?:\\s?[A-Za-z](?![\\p{L}]))?(?:\\s?(?:-|y|al)\\s?\\d+)?|,?\\s*s/n)";
+  "(?:,?\\s*(?:parcela|nave|km\\.?|kil[oó]metro)\\s*\\d+(?:[.,]\\d+)?|,?\\s*(?:n[º°o]\\.?|núm\\.?|num\\.?|#)?\\s*\\d+(?![º°ª\\d])(?:\\s?(?![yeou](?![\\p{L}]))[A-Za-z](?![\\p{L}]))?(?:\\s?(?:-|y|al)\\s?\\d+)?|,?\\s*s/n)";
 const EXTRA =
   "(?:,?\\s*(?:\\d{1,2}\\s?\\.?[º°ª](?:\\s?[A-Z](?![\\p{L}]))?|(?:piso|planta|puerta|pta\\.|escalera|esc\\.|portal|bloque|blq\\.|local|bajo|entresuelo|entlo\\.|[aá]tico|izda\\.?|izq\\.?|izquierda|dcha\\.?|derecha|ctro\\.?|centro|esq\\.?|esquerra|esquerda|dta\\.?|dreta|dereita|baixos?|[aà]tic)(?:\\s?[\\p{L}\\p{N}º°ª]{1,3}(?![\\p{L}]))?))";
 const POSTAL =
   "(?:,?\\s*(?:C\\.?P\\.?\\s*)?(?:0[1-9]|[1-4]\\d|5[0-2])\\d{3}(?=\\s+\\p{Lu}|\\s*[,.\\n]|$))";
 
 const ADDRESS = new RegExp(
-  `${START}(?i:${VIA})\\s+(?:${NAME_TOKEN}(?:[ \\t]+${NAME_TOKEN}){0,8}?)?${NUMBER}(?i:${EXTRA})*${POSTAL}?`,
+  `${START}(?i:${VIA})\\s+(?![yie][ \\t])(?:${NAME_TOKEN}(?:[ \\t]+${NAME_TOKEN}){0,8}?)?${NUMBER}(?i:${EXTRA})*${POSTAL}?`,
   "gmu",
 );
 /** "15702 Santiago de Compostela", "46988 Paterna (Valencia)": a postal code before its town. */
@@ -91,8 +91,10 @@ const SPANISH_SUFFIX =
 const SUFFIX = `(?:${[...PACK_ORG_SUFFIXES, SPANISH_SUFFIX].join("|")})`;
 // A number that ends a sentence ("…teléfono 5123-4567. Acme S.A.") is not the first word of a company.
 const ORG_TOKEN = `(?!\\d[\\d\\-]*\\.(?:[ \\t]|$))[${UPPER}0-9][\\p{L}\\p{N}&'’.\\-]*`;
+// "Casa Hogar A.C. y Servicios Integrales S.L." are two companies: a name cannot go through a legal form.
+const ORG_WORD = `(?!${SUFFIX}(?![${LETTER}]))${ORG_TOKEN}`;
 const ORG_WITH_SUFFIX = new RegExp(
-  `${START}(${ORG_TOKEN}(?:[ \\t]+(?:de|del|la|las|los|y|i|e|&|${ORG_TOKEN})){0,7}),?[ \\t]+${SUFFIX}(?![${LETTER}])`,
+  `${START}(${ORG_TOKEN}(?:[ \\t]+(?:de|del|la|las|los|y|i|e|&|${ORG_WORD})){0,7}),?[ \\t]+${SUFFIX}(?![${LETTER}])`,
   "gu",
 );
 const SPANISH_KEYWORDS =
@@ -108,7 +110,11 @@ const ORG_WITH_TAIL = new RegExp(
   `${START}${ORG_TOKEN}(?:[ \\t]+(?:${ORG_TOKEN}|&|y)){0,3}[ \\t]+(?:Abogados|Asesores|Consultores|Asociados|Arquitectos|Ingenieros|Auditores|Hermanos|Hnos\\.)${END}`,
   "gu",
 );
-const ORG_KEYWORD_INSIDE = new RegExp(`${START}(?i:${ORG_KEYWORD})(?![${LETTER}])`, "u");
+// After "y" or "&" a keyword is part of the name ("Hermanos Ruiz y Compañía, S.L."), not where it starts.
+const ORG_KEYWORD_INSIDE = new RegExp(
+  `${START}(?<!(?:y|e|i|&)[ \\t]+)(?i:${ORG_KEYWORD})(?![${LETTER}])`,
+  "u",
+);
 // Words the suffix rule may have taken from the sentence: "contra la empresa X S.L." → "empresa X S.L.".
 const LEADING_NOISE =
   /^(?:(?:El|La|Los|Las|Del|De|Y|En|Con|Por|Para|A|Al|Que|Contra|Entre|Según|Sobre|Mercantil|Entidad|Sociedad|Empresa|CONTRA|LA|EL|DE|DEL|ENTRE)\s+)+/u;

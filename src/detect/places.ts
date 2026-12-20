@@ -37,7 +37,7 @@ function isTown(words: string): boolean {
  * With no house number ("# 10-34") that is a street, not someone's address.
  */
 const ONLY_STREETS =
-  /^(?:(?:Calle|Cl|Carrera|Cra|Kra|Avenida|Avda?|Diagonal|Transversal|Autopista|sur|norte|este|oeste|y|con|la|el|los|las|de|\d{1,3}[A-Za-z]?)(?![\p{L}\p{N}])\.?\s*)+$/iu;
+  /^(?:(?:Calle|Cl|Carrera|Cra|Kra|Avenida|Av(?:da?)?|Diagonal|Transversal|Autopista|sur|norte|este|oeste|y|con|la|el|los|las|de|\d{1,3}[A-Za-z]?)(?![\p{L}\p{N}])\.?\s*)+$/iu;
 
 function address(start: number, raw: string, score: number, source: string): Finding {
   const value = raw.replace(/[\s,.]+$/u, "");

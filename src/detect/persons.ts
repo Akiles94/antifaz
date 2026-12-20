@@ -79,6 +79,11 @@ const isParticle = (word: string): boolean => PARTICLES.has(key(word));
 const isNoise = (word: string): boolean => NOT_A_NAME.has(key(word));
 const isOffice = (word: string): boolean => COURT_OFFICES.has(key(word));
 const isPlace = (name: string): boolean => PLACE_NAMES.has(normalize(name).replace(/\s+/gu, " "));
+/** "Rosario y Salta": towns joined by "y" are a list of places, not a couple of people. */
+const isPlaceList = (name: string): boolean => {
+  const parts = name.split(/[ \t]+(?:y|e|i)[ \t]+/u);
+  return parts.length > 1 && parts.every(isPlace);
+};
 /** Two surnames in a row, at least one of them hardly ever a common word ("Plaza Mayor" is not). */
 const surnamePair = (a: string, b: string): boolean =>
   isSurname(a) && isSurname(b) && (SURE_SURNAMES.has(key(a)) || SURE_SURNAMES.has(key(b)));
@@ -154,7 +159,7 @@ function nameIn(m: RegExpMatchArray, text: string): Finding | null {
   const parts = m[0].slice(startWord.index ?? 0).split(/[ \t]+/u);
   const cut = parts.findIndex((w) => isNoise(w));
   const name = trimName((cut > 0 ? parts.slice(0, cut) : parts).join(" "));
-  if (isPlace(name) || ORG_START.test(name)) return null;
+  if (isPlace(name) || isPlaceList(name) || ORG_START.test(name)) return null;
   const real = name.split(/[ \t]+/u).filter((w) => w && !isParticle(w));
   if (real.length >= 2) return person(start, name, found.given ? 0.8 : 0.7, "regla:nombre");
   if (

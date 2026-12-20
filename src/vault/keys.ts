@@ -16,6 +16,7 @@ const CODES = new Set([
   "CEDULA",
   "RUC",
   "NIT",
+  "CUIT",
   "CURP",
   "RFC",
   "NSS",

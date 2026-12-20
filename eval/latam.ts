@@ -1,4 +1,4 @@
-// LATAM cases: realistic documents from Ecuador, Colombia and Mexico. All people, numbers and
+// LATAM cases: realistic documents from Ecuador, Colombia, Mexico and Argentina. All people, numbers and
 // companies are invented (identifiers carry valid check digits so they look real to the detectors).
 //
 // These are DEVELOPMENT cases: they were written together with the rules of each country, so their
@@ -331,9 +331,199 @@ Se expide a solicitud de la interesada para trámites de crédito Infonavit.`,
     ],
     context: ["12/03/2025", "contador", "factura"],
   },
+  {
+    name: "ar-boleto-compraventa",
+    text: `BOLETO DE COMPRAVENTA
+
+En la Ciudad Autónoma de Buenos Aires, a los 12 días del mes de marzo de 2025, entre el Sr. Hernán Gabriel Quiroga Benítez, argentino, DNI 28.456.123, CUIT 20-28456123-7, con domicilio en Av. Santa Fe 3421, 5° "B", Ciudad Autónoma de Buenos Aires, teléfono +54 9 11 5123-4567, en adelante EL VENDEDOR; y la Sra. Lucía Belén Ferreyra Domínguez, argentina, DNI 35.789.012, CUIL 27-35789012-3, con domicilio en Bv. Oroño 1250, 2° A, Rosario, Provincia de Santa Fe, en adelante LA COMPRADORA, con la intervención de Inmobiliaria Palermo S.R.L., CUIT 30-70123456-8, se conviene lo siguiente:
+
+PRIMERA: EL VENDEDOR vende a LA COMPRADORA el departamento ubicado en la calle Honduras 4856, piso 3°, unidad funcional 12, por la suma de USD 145.000.
+SEGUNDA: La seña de USD 14.500 se abona mediante transferencia al CBU 0140010671234567890125, alias hernan.quiroga.mp, del Banco de la Provincia de Buenos Aires.
+TERCERA: Las notificaciones se cursarán a hquiroga@gmail.com y a lferreyra@hotmail.com.
+
+Firman: Hernán Quiroga                Lucía Ferreyra`,
+    sensitive: [
+      "Hernán",
+      "Quiroga",
+      "Benítez",
+      "28.456.123",
+      "20-28456123-7",
+      "Santa Fe 3421",
+      "5123-4567",
+      "Lucía",
+      "Ferreyra",
+      "Domínguez",
+      "35.789.012",
+      "27-35789012-3",
+      "Oroño 1250",
+      "Inmobiliaria Palermo",
+      "30-70123456-8",
+      "Honduras 4856",
+      "0140010671234567890125",
+      "hernan.quiroga.mp",
+      "hquiroga@gmail.com",
+      "lferreyra@hotmail.com",
+    ],
+    context: [
+      "BOLETO DE COMPRAVENTA",
+      "Ciudad Autónoma de Buenos Aires",
+      "12 días del mes de marzo de 2025",
+      "EL VENDEDOR",
+      "LA COMPRADORA",
+      "USD 145.000",
+      "USD 14.500",
+      "Banco de la Provincia de Buenos Aires",
+    ],
+  },
+  {
+    name: "ar-demanda-juzgado-civil",
+    text: `PODER JUDICIAL DE LA NACIÓN
+JUZGADO NACIONAL EN LO CIVIL N° 45
+Expte. N° 12345/2023 - "OJEDA SANDOVAL, MARCELA EDITH c/ BANCO AUSTRAL DEL PLATA S.A. s/ DAÑOS Y PERJUICIOS"
+
+SE PRESENTA. CONSTITUYE DOMICILIO.
+
+Sr. Juez:
+Martín Alejandro Gómez Bustos, abogado, T° 98 F° 456 del C.P.A.C.F., CUIT 20-24567890-9, en mi carácter de apoderado de la Sra. Marcela Edith Ojeda Sandoval, DNI 29.876.543, con domicilio real en calle 7 N° 1234 entre 50 y 51, La Plata, Provincia de Buenos Aires, y constituyendo domicilio procesal en Av. Corrientes 1234, piso 8° "C", Ciudad Autónoma de Buenos Aires, ante V.S. me presento y digo:
+
+I. OBJETO. Promuevo demanda por daños y perjuicios contra Banco Austral del Plata S.A., CUIT 30-65432109-0, con domicilio en Bartolomé Mitre 434, Ciudad Autónoma de Buenos Aires, por las transferencias no autorizadas del 14 de agosto de 2023 desde la cuenta CBU 0070123100045678901235 por $2.450.000 hacia el alias carlos.mendez.pay.
+
+II. PRUEBA. Se acompaña la denuncia penal, Causa N° 45678/2023, que tramita ante la Fiscalía Nacional en lo Criminal y Correccional N° 12, a cargo del Dr. Esteban Villalba. Contacto: gomezbustos@estudiogb.com.ar, (011) 4567-8901.
+
+Proveer de conformidad, SERÁ JUSTICIA.`,
+    sensitive: [
+      "Ojeda",
+      "Sandoval",
+      "Marcela",
+      "Martín Alejandro",
+      "Gómez Bustos",
+      "20-24567890-9",
+      "29.876.543",
+      "calle 7 N° 1234",
+      "Corrientes 1234",
+      "Banco Austral del Plata",
+      "30-65432109-0",
+      "Bartolomé Mitre 434",
+      "0070123100045678901235",
+      "carlos.mendez.pay",
+      "12345/2023",
+      "45678/2023",
+      "Esteban",
+      "Villalba",
+      "gomezbustos@estudiogb.com.ar",
+      "4567-8901",
+    ],
+    context: [
+      "PODER JUDICIAL DE LA NACIÓN",
+      "JUZGADO NACIONAL EN LO CIVIL N° 45",
+      "DAÑOS Y PERJUICIOS",
+      "La Plata, Provincia de Buenos Aires",
+      "Ciudad Autónoma de Buenos Aires",
+      "14 de agosto de 2023",
+      "$2.450.000",
+      "Fiscalía Nacional en lo Criminal y Correccional N° 12",
+    ],
+  },
+  {
+    name: "ar-constancia-laboral",
+    text: `CONSTANCIA DE TRABAJO
+
+Logística Pampeana S.A., CUIT 30-61234567-4, con domicilio en Av. Colón 1234, B° Centro, Córdoba, C.P. X5000, certifica que el Sr. Gastón Emiliano Sosa Villalba, DNI 31.765.432, CUIL 20-31765432-5, legajo 1042, se desempeña como Analista Administrativo desde el 1 de marzo de 2018, con una remuneración bruta de $1.250.000.
+
+Los haberes se acreditan en la cuenta CBU 0110315930001234567892 del Banco de la Nación Argentina. Para consultas, comunicarse al (0351) 456-7890 con la Lic. Romina Soledad Aguirre, Gerente de Recursos Humanos, o escribir a rrhh@logisticapampeana.com.ar.
+
+La presente se extiende a pedido del interesado para ser presentada ante la ANSES.`,
+    sensitive: [
+      "Logística Pampeana",
+      "30-61234567-4",
+      "Colón 1234",
+      "X5000",
+      "Gastón",
+      "Sosa",
+      "Villalba",
+      "31.765.432",
+      "20-31765432-5",
+      "0110315930001234567892",
+      "456-7890",
+      "Romina",
+      "Aguirre",
+      "rrhh@logisticapampeana.com.ar",
+    ],
+    context: [
+      "CONSTANCIA DE TRABAJO",
+      "Córdoba",
+      "Analista Administrativo",
+      "1 de marzo de 2018",
+      "$1.250.000",
+      "Banco de la Nación Argentina",
+      "Gerente de Recursos Humanos",
+      "ANSES",
+    ],
+  },
+  {
+    name: "ar-locacion-mendoza",
+    text: `CONTRATO DE LOCACIÓN
+
+En la ciudad de Mendoza, a 3 de abril de 2025, entre el Sr. Rubén Darío Cabrera Oviedo, DNI 22.345.678, CUIT 20-22345678-3, con domicilio en Av. San Martín 1520, 1° Piso, Oficina 4, teléfono (0261) 423-4567, en adelante EL LOCADOR, y la Sra. Silvana Noemí Peralta Coronel, DNI 27.123.456, CUIL 27-27123456-8, celular 0261 15-512-3456, con domicilio en Barrio Los Olivos, Manzana F, Casa 12, Godoy Cruz, en adelante LA LOCATARIA, se celebra el presente contrato sobre el inmueble ubicado en calle Belgrano 345, Dpto. 6, Godoy Cruz, por un alquiler mensual de $450.000.
+
+El pago se hará por transferencia al CBU 0720042700001234567891. Como garante se presenta el Sr. Néstor Fabián Villegas, DNI 20.987.654, domiciliado en Pasaje Los Álamos 77, Luján de Cuyo, mail nvillegas@yahoo.com.ar.`,
+    sensitive: [
+      "Rubén",
+      "Cabrera",
+      "Oviedo",
+      "22.345.678",
+      "20-22345678-3",
+      "San Martín 1520",
+      "423-4567",
+      "Silvana",
+      "Peralta",
+      "Coronel",
+      "27.123.456",
+      "27-27123456-8",
+      "15-512-3456",
+      "Los Olivos",
+      "Belgrano 345",
+      "0720042700001234567891",
+      "Néstor",
+      "Villegas",
+      "20.987.654",
+      "Los Álamos 77",
+      "nvillegas@yahoo.com.ar",
+    ],
+    context: [
+      "CONTRATO DE LOCACIÓN",
+      "Mendoza",
+      "3 de abril de 2025",
+      "EL LOCADOR",
+      "LA LOCATARIA",
+      "Godoy Cruz",
+      "$450.000",
+    ],
+  },
+  {
+    name: "ar-chat-whatsapp",
+    text: `[12/03/2025 10:15] Agustina Paz: Hola Facu! Ya hablé con el contador
+[12/03/2025 10:16] Facundo Lencina: Genial, ¿le pasaste el CUIT de la empresa? Es 30-69876543-3
+[12/03/2025 10:17] Agustina Paz: Sí, y mi CUIL también, es 27-33987654-7. Mi cel es 11 5555-1234 por si necesita llamarme
+[12/03/2025 10:19] Facundo Lencina: Dale, le escribo a agus.paz@gmail.com. La factura sale a nombre de Ferretería El Tornillo S.R.L. y pagan al alias facu.lencina.mp
+[12/03/2025 10:21] Agustina Paz: Perfecto, mañana paso con la camioneta, la patente es AB 123 CD`,
+    sensitive: [
+      "Agustina",
+      "Facundo",
+      "Lencina",
+      "30-69876543-3",
+      "27-33987654-7",
+      "5555-1234",
+      "agus.paz@gmail.com",
+      "Ferretería El Tornillo",
+      "facu.lencina.mp",
+      "AB 123 CD",
+    ],
+    context: ["12/03/2025", "contador", "factura", "camioneta"],
+  },
 ];
 
-/** Ordinary Ecuadorian, Colombian and Mexican texts with no personal data: all of it is context. */
+/** Ordinary Ecuadorian, Colombian, Mexican and Argentine texts with no personal data: all of it is context. */
 export const LATAM_CLEAN: Array<{ name: string; text: string }> = [
   {
     name: "noticia-ecuador",
@@ -352,5 +542,11 @@ En Antioquia, Santander y el Valle del Cauca, las cámaras de comercio impulsan 
     text: `El Servicio de Administración Tributaria informó que la recaudación creció 6 % en el primer trimestre, impulsada por la Ciudad de México, Jalisco y Nuevo León. El Banco de México mantuvo su tasa de interés, mientras la Suprema Corte de Justicia de la Nación analiza una reforma al Código Fiscal de la Federación. En Guadalajara, Monterrey y Puebla, las cámaras de comercio piden agilizar los trámites ante el Instituto Mexicano del Seguro Social (IMSS) y el Infonavit.
 
 La Universidad Nacional Autónoma de México y el Instituto Politécnico Nacional presentaron un estudio sobre el transporte en Paseo de la Reforma, la Avenida Insurgentes y el Periférico. Las fiestas patrias del 16 de septiembre atraen turistas a Oaxaca, Yucatán y Quintana Roo, y los murales del Centro Histórico se remontan a siglos antes de nuestra era, hacia el año 500 a. C.`,
+  },
+  {
+    name: "noticia-argentina",
+    text: `El INDEC informó que la inflación mensual fue de 2,4 % y que el consumo creció en la Ciudad de Buenos Aires, Córdoba y Santa Fe. El Banco Central de la República Argentina mantuvo su tasa de interés, mientras la Corte Suprema de Justicia de la Nación analiza una reforma del Código Civil y Comercial. En Rosario, Mendoza y Tucumán, las cámaras de comercio piden agilizar los trámites en la ANSES y en la ARCA.
+
+La Universidad de Buenos Aires y la Universidad Nacional de Córdoba presentaron un estudio sobre el transporte en la Avenida 9 de Julio, la Avenida Corrientes y el Riachuelo. Las vacaciones de invierno atraen turistas a Bariloche, Ushuaia y la Quebrada de Humahuaca, y las Cataratas del Iguazú reciben visitantes durante todo el año.`,
   },
 ];

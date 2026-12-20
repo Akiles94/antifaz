@@ -2,6 +2,53 @@
 
 ## Unreleased
 
+**Argentina.** The fourth country pack, `src/countries/argentina.ts`.
+
+- New marker `CUIT`, for the CUIT, CUIL and CDI (one number: prefix 20, 23, 24, 27, 30, 33 or 34, the
+  DNI or company number, and a modulo-11 check digit). It is found by itself, with dashes, spaces or
+  none, when its prefix and check digit fit, and after the label "CUIT", "CUIL", "CDI", "C.U.I.T.",
+  "CUIT/CUIL" or "clave única de identificación tributaria" even with a typo. The number of a
+  CUIL holds the DNI, and it is masked whole (it used to leave `20-[DNI_1]-7`).
+- `CUENTA`: the CBU (22 digits, alone, in two blocks or in groups) when both check digits fit, and
+  after the label "CBU", "CVU" or "CBU/CVU" in any case (the CVU of a wallet does not always pass);
+  the alias that replaces it (`alias: juan.perez.mp`, `alias CBU hernan.quiroga.mp`), in lower or
+  upper case, never a nickname such as "alias El Chapo" or "alias Jean-Pierre".
+- `DNI`: "mi DNI es 35.123.456", "documento es 30123456" (the plain `DNI 35.123.456` was a Spanish rule
+  already). A bare `12.345.678` is not taken: it is also how amounts are written.
+- Case numbers after "Expte.", "CUIJ" and "IPP" (`Expte. N° 12345/2023`, `CUIJ: 21-02548754-3`).
+- Phones: Buenos Aires (`011 4567-8901`, `(011) 15-5123-4567`, `11 5555-1234`), the provinces with their
+  3 or 4-digit area codes (`(0351) 456-7890`, `0261 15-512-3456`), a mobile without area code
+  (`15 5123-4567`), and a landline of eight digits next to "teléfono". Toll-free `0800` numbers are not
+  taken. Plates `AB 123 CD`, `ABC 123`, `A 123 BCD` and `123 ABC` next to "patente", "dominio" or a
+  vehicle.
+- Addresses: `Av.`, `Bv.`, `Pasaje`, `Diag.`… with the floor and the door, quoted or not (`5° "B"`,
+  `piso 8° “C”`, `PB`, `2do. A`), `Dto.`, `Of.`, `UF`, `Casa`; the corners a street stands between
+  (`calle 7 N° 1234 entre 50 y 51`, `esq. Jujuy`); `B°` and `Barrio`; and a street with no "calle"
+  (`Bartolomé Mitre 434`) after "domicilio en", "domiciliado en", "vive en", "con sede en"…
+  ("vive en Rosario 25 años" is no address). A postal code after "C.P." or "CPA", of four digits or
+  letter, four digits and three letters (`X5000`, `C1425BGW`).
+- Companies: S.R.L. and SRL, S.A.I.C., S.A.C.I.F. and the like, S.H. and "Sociedad de Responsabilidad
+  Limitada", plus "Almacén", "Kiosco", "Librería", "Mutual", "Sindicato"… as the start of a name.
+- People: `Esc.` (escribano), `escribano`, `martillero`, `locador`, `locatario`, `garante`,
+  `heredero`…; labels such as "Locador:" and "Garante:"; hand-made given names, surnames (many of them
+  Italian) and places of Argentina. A lone "Rosario" or "Luján" (also towns) is not a person.
+- Public bodies (AFIP, ARCA, ANSES, PAMI, BCRA, INDEC, courts, municipalities…) are kept as context.
+- Fixed (Spain and the other countries too), found while testing the Argentine rules:
+  - Ecuador's cross-street rule took a second avenue for the cross street of the first: "Av. 9 de
+    Julio 1000 y Av. de Mayo 500" was one address with " 500" left visible.
+  - Street names that start with a title ("Av. Gral. Mariano Escobedo 595", "Calle Dr. Luis Agote
+    2000") are found by the Mexican rule too.
+  - "Av. 9 de Julio y Corrientes", with no house number, was read as the address "Av. 9".
+  - Towns joined by "y" were taken for a couple of people when one of them is also a given name
+    ("Rosario y Salta", "Mar del Plata y Rosario"), and "municipalidad" joined a name.
+- Library: `ENTITY_TYPES` has `CUIT`; `LABEL_TAIL` is shared by the country packs, and the pieces of a
+  street that Mexico and Argentina have in common are in `src/countries/streets.ts`. Spreadsheet
+  headers `CUIT`, `CUIL`, `CDI`, `CBU`, `CVU`, `Alias` and `Patente` type their column.
+- Evaluation: five Argentine documents (a sale agreement, a court claim, an employment certificate,
+  a lease and a chat) and one clean text. Measured with the engine as it was before the Argentine
+  rules they scored 76.5 % coverage (65/85) and 97.1 % context (34/35), and one false positive
+  ("Rosario") in the clean text.
+
 **Mexico.** The third country pack, `src/countries/mexico.ts`.
 
 - New markers `CURP` and `RFC`. A CURP is found by itself when its shape, birth date and check digit

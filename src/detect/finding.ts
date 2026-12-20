@@ -12,6 +12,7 @@ export const ENTITY_TYPES = [
   "CEDULA",
   "RUC",
   "NIT",
+  "CUIT",
   "CURP",
   "RFC",
   "NSS",

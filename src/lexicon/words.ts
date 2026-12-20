@@ -375,7 +375,7 @@ exponen reunidos comparecen digo suplica otrosí otrosi notario ilustre colegio 
 hola buenos buenas gracias sí si no vale bueno perfecto correcto claro mira oiga oye pues entonces ok
 perdone disculpe adiós adios exacto efectivamente vaya venga genial estupendo dígame digame diga
 igualmente también tambien nada vale gracias de acuerdo agente cliente operador operadora usuario
-nombre nombres apellido apellidos representación representacion
+nombre nombres apellido apellidos representación representacion municipalidad
 `
     .split(/\s+/u)
     .filter(Boolean),

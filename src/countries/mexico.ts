@@ -2,11 +2,12 @@
 // numbers, phones, addresses with colonia and postal code, amparo and other case numbers, the legal
 // forms of its companies, public bodies, and names and places.
 
-import { B, CTX_CAR, E, NO, type Pattern, rx } from "../detect/pattern.ts";
+import { B, CTX_CAR, E, LABEL_TAIL, type Pattern, rx } from "../detect/pattern.ts";
 import { luhn } from "../detect/validators.ts";
 import { onlyDigits, START } from "../text.ts";
 import { MX_AMBIGUOUS, MX_GIVEN, MX_PLACES, MX_SURNAMES } from "./mexico-names.ts";
 import type { AddressRule, RulePack } from "./pack.ts";
+import { SHORT_NAME, STREET, UNIT_VALUE } from "./streets.ts";
 
 // ------------------------------------------------------------------------------ check digits
 
@@ -83,8 +84,6 @@ const STATE =
 const MONTH_DAY = "(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01])";
 const BANK = "(?:0[0-7]\\d|1[0-6]\\d|6[0-8]\\d|7[0-2]\\d|9\\d{2})";
 const RFC_SHAPE = `[A-ZÑ&]{3,4}[ -]?\\d{2}${MONTH_DAY}[ -]?[A-Z\\d]{2}[A\\d]`;
-/** What a label like "RFC" may be followed by: "RFC:", "R.F.C. No.", "RFC número". */
-const LABEL_TAIL = `(?![\\p{L}])\\s*(?:${NO}\\s*)?[:#.]?\\s*`;
 const SEP = "[ \\t.-]";
 /** An investigation file: "FGJCDMX/CUH-3/UI-2 C/D/01234/05-2024", "1234/2024", "NUC-123". */
 const FILE_NUMBER =
@@ -233,28 +232,6 @@ const PATTERNS: Pattern[] = [
 
 const VIA =
   "(?:Avenida|Av(?:da)?\\.|Calle|Boulevard|Bulevar|Blvd\\.?|Bvd\\.?|Calzada|Calz\\.|Cerrada|Cda\\.|Privada|Priv\\.|Andador|Prolongaci[oó]n|Prol\\.|Perif[eé]rico|Eje|Circuito|Cto\\.|Retorno|Paseo|Camino|Carretera|Callej[oó]n|Fraccionamiento|Fracc\\.|Diagonal|Viaducto|Rinconada|Pasaje)";
-/** A capitalised word of a name, or an abbreviation that has its dot: "Gral.", "J.". */
-const CAP =
-  "(?:(?:Gral|Dr|Dra|Lic|Ing|Prof|Cnel|Cap|Sta|Sto|Mtro|Gob|Pdte|Fco|Prol|Calz|Cda)\\.|\\p{Lu}\\.|\\p{Lu}[\\p{L}\\p{N}'’\\-]*)";
-const CONNECTOR = "(?:de|del|la|las|los|el)";
-/**
- * A name: some leading numbers or connectors ("5 de", "16 de", "de los"), one real capitalised word and
- * more of them ("Insurgentes Sur", "Manuel Ávila Camacho"). A number or a "y" in the middle ends it.
- */
-const SHORT_NAME = `(?:(?:\\d{1,2}|${CONNECTOR})[ \\t]+){0,3}\\p{Lu}[\\p{L}\\p{N}'’\\-]+(?:[ \\t]+(?:${CAP}|${CONNECTOR})){0,3}`;
-const NAME = `(?:(?:\\d{1,2}|${CONNECTOR})[ \\t]+){0,3}\\p{Lu}[\\p{L}\\p{N}'’\\-]+(?:[ \\t]+(?:${CAP}|${CONNECTOR}|y[ \\t]+${CAP})){0,6}`;
-/** "Calle 60 No. 500", "Eje 5 Norte #123": a street named by its number. */
-const NUMBERED = "\\d{1,3}(?:[ \\t]+(?:Norte|Sur|Oriente|Poniente|Bis|[A-Z](?![\\p{L}])))*";
-const MARK = "(?:#|(?:No|NO|N[º°])\\.?|n[º°]\\.?|(?i:n[uú]m\\.?|nro\\.?))[ \\t]*";
-const BEFORE = "(?:,[ \\t]*|[ \\t]+)";
-/** "45", "45B", "45 B", "12-B", "3-4": the number of the building, with its letter. */
-const NUMBER =
-  "\\d{1,5}(?:[A-Za-z]|[ \\t][A-Z](?![\\p{L}\\p{N}.]))?(?:[ \\t]*[-–/][ \\t]*(?:\\d{1,5}[A-Za-z]?|[A-Z](?![\\p{L}])))?";
-/** "1234", "No. 45", "#45-B", "s/n". */
-const HOUSE = `(?:${BEFORE}(?:${MARK})?${NUMBER}|${BEFORE}s/n)`;
-/** "calle 5 de 6" is no address: with no name, the number of the building needs its mark. */
-const STREET = `(?:${NAME}${HOUSE}|${NUMBERED}${BEFORE}${MARK}${NUMBER})`;
-const UNIT_VALUE = "(?:\\d{1,5}[A-Za-z]?|[A-Z](?![\\p{L}]))";
 /** "Int. 302", "Depto. 4B", "Mz. 5 Lt. 12": what comes after the building number. */
 const UNIT = `(?:,?[ \\t]*(?i:Int\\.?|Interior|Ext\\.?|Exterior|Depto\\.?|Dpto\\.?|Departamento|Lote|Lt\\.?|Mz\\.?|Mza\\.?|Manzana|Edificio|Edif\\.?|Torre|Piso|Local|Oficina|Of\\.?|Nivel|Despacho)[ \\t.]*${UNIT_VALUE})*`;
 /** "entre Juárez y Morelos", "esquina con Morelos". */

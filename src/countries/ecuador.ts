@@ -109,7 +109,7 @@ const VIA = "(?:Avda?\\.|Av\\.|Avenida|Calle|Pasaje|Pje\\.|Camino|V[ií]a|Paname
 /** Quito's grid: N (norte), S, E, O (oeste) with the street number, then the house number: "N24-123". */
 const QUITO = "[NSEO][eE]?\\d{1,3}[A-Za-z]?[ ]?[-–][ ]?\\d{1,3}";
 /** The cross street: "y Colón", "entre Sucre y Bolívar". */
-const CROSS = `[ \\t]+(?:y|e|entre)[ \\t]+${WORD}(?:[ \\t]+${WORD}){0,2}`;
+const CROSS = `[ \\t]+(?:y|e|entre)[ \\t]+(?!(?i:${VIA})(?![\\p{L}]))${WORD}(?:[ \\t]+${WORD}){0,2}`;
 /** A house number: "1234", "12B", "3-45". */
 const HOUSE = "(?:\\d{1,4}[A-Za-z]?|\\d{1,3}[ ]?[-–][ ]?\\d{1,3})";
 /** A block and a plot or house: "Mz. 105 Solar 4", "Manzana F Villa 12". */

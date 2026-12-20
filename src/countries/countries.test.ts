@@ -25,7 +25,7 @@ const mask = (text: string): { text: string; found: string[] } => {
 
 describe("packs", () => {
   it("lists every pack once, with the shared rules first", () => {
-    expect(PACKS.map((p) => p.id)).toEqual(["LATAM", "EC", "CO", "MX"]);
+    expect(PACKS.map((p) => p.id)).toEqual(["LATAM", "EC", "CO", "MX", "AR"]);
   });
 });
 
@@ -219,6 +219,13 @@ describe("addresses", () => {
     ]);
     expect(addresses("Av. Remigio Crespo 3-45 y Roberto Crespo.")).toEqual([
       "Av. Remigio Crespo 3-45 y Roberto Crespo",
+    ]);
+  });
+
+  it("does not take a second avenue for the cross street of the first", () => {
+    expect(addresses("Av. 9 de Julio 1000 y Av. de Mayo 500")).toEqual([
+      "Av. 9 de Julio 1000",
+      "Av. de Mayo 500",
     ]);
   });
 

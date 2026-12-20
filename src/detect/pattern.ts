@@ -24,6 +24,9 @@ export const E = "(?![\\p{L}\\p{N}_@\\-/]|[.,]\\d)";
 /** "No.", "Nº", "número", "nro." or "#" between a label and its value. */
 export const NO = "(?:n[º°o]\\.?|n[uú]m(?:ero|\\.)?|nro\\.?|#)";
 
+/** What a label like "RFC" or "CUIT" may be followed by before its value: ":", "No.", "número". */
+export const LABEL_TAIL = `(?![\\p{L}])\\s*(?:${NO}\\s*)?[:#.]?\\s*`;
+
 export const CTX_PHONE = [
   "tel",
   "telf",

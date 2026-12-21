@@ -8,6 +8,7 @@ import { Vault } from "../src/vault/vault.ts";
 import { BLIND } from "./blind.ts";
 import { type Case, DEV, HOLDOUT } from "./cases.ts";
 import { CLEAN } from "./clean.ts";
+import { LATAM, LATAM_CLEAN } from "./latam.ts";
 
 export interface Score {
   leaked: string[];
@@ -50,12 +51,12 @@ function report(title: string, cases: Case[], show: boolean): void {
 }
 
 /** Texts with no personal data: everything masked there is a false positive. */
-function falsePositives(show: boolean): void {
+function falsePositives(title: string, texts: typeof CLEAN, show: boolean): void {
   const masker = new Masker(new Vault());
   let total = 0;
   let words = 0;
-  console.log("\n## Clean texts (no personal data: every marker is a false positive)\n");
-  for (const c of CLEAN) {
+  console.log(`\n## ${title} (no personal data: every marker is a false positive)\n`);
+  for (const c of texts) {
     const { findings } = masker.mask(c.text, c.name);
     total += findings.length;
     words += c.text.split(/\s+/u).length;
@@ -76,5 +77,7 @@ if (import.meta.main) {
     show,
   );
   report("Blind cases (written last, reported as first measured)", BLIND, show);
-  falsePositives(show);
+  report("Latin America: Ecuador, Colombia, Mexico and Argentina (development cases)", LATAM, show);
+  falsePositives("Clean texts", CLEAN, show);
+  falsePositives("Clean texts from Ecuador, Colombia, Mexico and Argentina", LATAM_CLEAN, show);
 }

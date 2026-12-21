@@ -1,5 +1,6 @@
 // How two values are recognised as the same entity: comparison keys and name variants.
 
+import { PACK_ORG_SUFFIX_KEYS, PACK_ORG_SUFFIXES } from "../countries/index.ts";
 import { GIVEN_NAMES, PARTICLES } from "../lexicon/names.ts";
 import { TITLE_ABBREVIATIONS, TITLE_WORDS } from "../lexicon/words.ts";
 import { normalize, onlyDigits } from "../text.ts";
@@ -12,6 +13,12 @@ const CODES = new Set([
   "NIE",
   "PASAPORTE",
   "CIF",
+  "CEDULA",
+  "RUC",
+  "NIT",
+  "CUIT",
+  "CURP",
+  "RFC",
   "NSS",
   "TARJETA_SANITARIA",
   "IBAN",
@@ -36,8 +43,12 @@ export function nameTokens(name: string): string[] {
   return words.filter((w) => !PARTICLES.has(w));
 }
 
-const ORG_SUFFIX =
-  /\s*,?\s*\b(?:s\s?l\s?u|s\s?l\s?l|s\s?l\s?p|s\s?l|s\s?a\s?u|s\s?a|s\s?coop|s\s?c\s?p|s\s?c|c\s?b|a\s?i\s?e|sociedad (?:limitada|anonima|cooperativa)(?: unipersonal| laboral| profesional)?|inc|ltd|llc|gmbh|b\s?v)\s*$/u;
+const SPANISH_SUFFIX_KEYS =
+  "s\\s?l\\s?u|s\\s?l\\s?l|s\\s?l\\s?p|s\\s?l|s\\s?a\\s?u|s\\s?a|s\\s?coop|s\\s?c\\s?p|s\\s?c|c\\s?b|a\\s?i\\s?e|sociedad (?:limitada|anonima|cooperativa)(?: unipersonal| laboral| profesional)?|inc|ltd|llc|gmbh|b\\s?v";
+const ORG_SUFFIX = new RegExp(
+  `\\s*,?\\s*\\b(?:${[SPANISH_SUFFIX_KEYS, ...PACK_ORG_SUFFIX_KEYS].join("|")})\\s*$`,
+  "u",
+);
 
 /** The comparison key: two values with the same key and type are the same entity. */
 export function entityKey(type: string, value: string): string {
@@ -58,8 +69,12 @@ export function entityKey(type: string, value: string): string {
   return normalize(value);
 }
 
-const ORG_SUFFIX_ORIGINAL =
-  /,?\s+(?:S\.\s?L\.\s?U\.?|S\.\s?L\.\s?L\.?|S\.\s?L\.\s?P\.?|S\.\s?L\.?|S\.\s?A\.\s?U\.?|S\.\s?A\.?|SLU|SLL|SLP|SAU|SL|SA|S\.\s?Coop\.?|S\.\s?C\.?|C\.\s?B\.?|Inc\.?|Ltd\.?|LLC|GmbH)$/u;
+const SPANISH_SUFFIXES =
+  "S\\.\\s?L\\.\\s?U\\.?|S\\.\\s?L\\.\\s?L\\.?|S\\.\\s?L\\.\\s?P\\.?|S\\.\\s?L\\.?|S\\.\\s?A\\.\\s?U\\.?|S\\.\\s?A\\.?|SLU|SLL|SLP|SAU|SL|SA|S\\.\\s?Coop\\.?|S\\.\\s?C\\.?|C\\.\\s?B\\.?|Inc\\.?|Ltd\\.?|LLC|GmbH";
+const ORG_SUFFIX_ORIGINAL = new RegExp(
+  `,?\\s+(?:${[SPANISH_SUFFIXES, ...PACK_ORG_SUFFIXES].join("|")})$`,
+  "u",
+);
 
 /**
  * Other ways a value is usually written, so they are found even if no detector catches them:

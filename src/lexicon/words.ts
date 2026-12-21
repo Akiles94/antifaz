@@ -1,7 +1,14 @@
 // Words that frame a name (titles, form labels) and public bodies that are kept as context.
 
+import {
+  PACK_PERSON_LABELS,
+  PACK_PUBLIC_BODIES,
+  PACK_TITLE_ABBREVIATIONS,
+  PACK_TITLE_WORDS,
+} from "../countries/index.ts";
+
 /** Abbreviated titles, matched with their dot: "Sr.", "Dña.", "Dra.". */
-export const TITLE_ABBREVIATIONS = [
+const SPANISH_TITLE_ABBREVIATIONS = [
   "Sr",
   "Sra",
   "Srta",
@@ -36,9 +43,10 @@ export const TITLE_ABBREVIATIONS = [
   "Pte",
   "Vte",
 ];
+export const TITLE_ABBREVIATIONS = [...SPANISH_TITLE_ABBREVIATIONS, ...PACK_TITLE_ABBREVIATIONS];
 
 /** Words that come before a name: "señora", "doña", "el letrado", "la paciente". */
-export const TITLE_WORDS = [
+const SPANISH_TITLE_WORDS = [
   "señor",
   "señora",
   "señorita",
@@ -96,9 +104,10 @@ export const TITLE_WORDS = [
   "denunciado",
   "denunciada",
 ];
+export const TITLE_WORDS = [...SPANISH_TITLE_WORDS, ...PACK_TITLE_WORDS];
 
 /** Form labels followed by a name: "Nombre: …", "Arrendatario: …", "Fdo.: …". */
-export const PERSON_LABELS = [
+const SPANISH_PERSON_LABELS = [
   "nombre",
   "nombres",
   "apellidos",
@@ -198,6 +207,7 @@ export const PERSON_LABELS = [
   "att",
   "attn",
 ];
+export const PERSON_LABELS = [...SPANISH_PERSON_LABELS, ...PACK_PERSON_LABELS];
 
 /** Lines that come right before a signature. */
 export const SIGN_OFFS = [
@@ -238,7 +248,7 @@ export const GREETINGS = [
  * Public bodies and legal texts: they give context and are not personal data, so they are kept.
  * Compared on the normalised start of a candidate organisation.
  */
-export const PUBLIC_BODIES = [
+const SPANISH_PUBLIC_BODIES = [
   "ministerio",
   "juzgado",
   "tribunal",
@@ -338,6 +348,18 @@ export const PUBLIC_BODIES = [
   "reino de españa",
   "banco",
 ];
+export const PUBLIC_BODIES = [...SPANISH_PUBLIC_BODIES, ...PACK_PUBLIC_BODIES];
+
+/**
+ * Offices a court is addressed by ("Señor Juez:", "JUEZ CIVIL MUNICIPAL"). "Juez" is also a surname,
+ * so it is only refused when it opens a name: "Carlos Juez" is still a person.
+ */
+export const COURT_OFFICES: ReadonlySet<string> = new Set([
+  "juez",
+  "jueza",
+  "magistrado",
+  "magistrada",
+]);
 
 /** Words that look like names to a capitalised-word rule but never are. */
 export const NOT_A_NAME = new Set(
@@ -353,7 +375,7 @@ exponen reunidos comparecen digo suplica otrosí otrosi notario ilustre colegio 
 hola buenos buenas gracias sí si no vale bueno perfecto correcto claro mira oiga oye pues entonces ok
 perdone disculpe adiós adios exacto efectivamente vaya venga genial estupendo dígame digame diga
 igualmente también tambien nada vale gracias de acuerdo agente cliente operador operadora usuario
-nombre nombres apellido apellidos representación representacion
+nombre nombres apellido apellidos representación representacion municipalidad
 `
     .split(/\s+/u)
     .filter(Boolean),

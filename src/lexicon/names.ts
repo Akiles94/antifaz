@@ -3,6 +3,7 @@
 // They do not need to be complete: a full name is found when it starts with a known given name or
 // holds two known surnames, and every later mention is then found by the vault, whatever its form.
 
+import { PACK_AMBIGUOUS, PACK_GIVEN, PACK_SURNAMES } from "../countries/index.ts";
 import { INE_GIVEN, INE_SURNAMES } from "./ine.ts";
 
 const GIVEN = `
@@ -98,14 +99,16 @@ function words(list: string): Set<string> {
   return new Set(list.split(/\s+/u).filter((w) => w && !JOINING.has(w)));
 }
 
-export const GIVEN_NAMES: ReadonlySet<string> = words(`${GIVEN} ${INE_GIVEN}`);
-export const SURNAME_SET: ReadonlySet<string> = words(`${SURNAMES} ${INE_SURNAMES}`);
+export const GIVEN_NAMES: ReadonlySet<string> = words(`${GIVEN} ${INE_GIVEN} ${PACK_GIVEN}`);
+export const SURNAME_SET: ReadonlySet<string> = words(
+  `${SURNAMES} ${INE_SURNAMES} ${PACK_SURNAMES}`,
+);
 /**
  * Surnames that are hardly ever anything else. Many INE surnames are also words ("Mesa", "Plaza",
  * "Real"): two of those in a row are not a person unless one of them is in this list.
  */
-export const SURE_SURNAMES: ReadonlySet<string> = words(SURNAMES);
-export const AMBIGUOUS_NAMES: ReadonlySet<string> = words(AMBIGUOUS);
+export const SURE_SURNAMES: ReadonlySet<string> = words(`${SURNAMES} ${PACK_SURNAMES}`);
+export const AMBIGUOUS_NAMES: ReadonlySet<string> = words(`${AMBIGUOUS} ${PACK_AMBIGUOUS}`);
 
 /** Words that join the parts of a full name ("María de los Ángeles", "Pérez y García"). */
 export const PARTICLES: ReadonlySet<string> = new Set(

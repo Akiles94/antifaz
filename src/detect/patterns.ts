@@ -1,7 +1,9 @@
 // Identifiers and contact data found by their shape, their check digit and the words before them.
 
+import { PACK_PATTERNS } from "../countries/index.ts";
 import { START, stripAccents } from "../text.ts";
-import type { EntityType, Finding } from "./finding.ts";
+import type { Finding } from "./finding.ts";
+import { B, CTX_ACCOUNT, CTX_CAR, CTX_PHONE, E, type Pattern, rx } from "./pattern.ts";
 import {
   isValidCard,
   isValidCcc,
@@ -12,69 +14,7 @@ import {
   isValidNss,
 } from "./validators.ts";
 
-interface Pattern {
-  type: EntityType;
-  regex: RegExp;
-  score: number;
-  /** Check digit: a valid value scores 1. */
-  validate?: (value: string) => boolean;
-  /** Drop the value when its check digit fails. */
-  requireValid?: boolean;
-  /** Words that, right before the value, confirm it. */
-  context?: readonly string[];
-  requireContext?: boolean;
-  /** Capture group holding the value (the rest of the match is its label). */
-  group?: number;
-}
-
-// Borders for numbers: not glued to letters, digits, @ or another part of the same number.
-const B = "(?<![\\p{L}\\p{N}_@.\\-/])";
-const E = "(?![\\p{L}\\p{N}_@\\-/]|[.,]\\d)";
-
-const CTX_PHONE = [
-  "tel",
-  "telf",
-  "telefono",
-  "movil",
-  "celular",
-  "whatsapp",
-  "fijo",
-  "contacto",
-  "llamar",
-  "fax",
-  "ext",
-  "numero",
-  "llama",
-  "llamame",
-  "escribe",
-];
-const CTX_ACCOUNT = [
-  "cuenta",
-  "cta",
-  "ccc",
-  "iban",
-  "transferencia",
-  "domiciliacion",
-  "banco",
-  "nomina",
-];
-const CTX_CAR = [
-  "matricula",
-  "vehiculo",
-  "coche",
-  "turismo",
-  "moto",
-  "furgoneta",
-  "camion",
-  "placa",
-];
-
-/** Every pattern records group positions ("d"), so a value is located exactly after its label. */
-function rx(source: string, flags = "gu"): RegExp {
-  return new RegExp(source, `${flags}d`);
-}
-
-const PATTERNS: Pattern[] = [
+const SPANISH: Pattern[] = [
   {
     type: "EMAIL",
     regex: rx(`${B}[\\p{L}\\p{N}._%+\\-]+@[\\p{L}\\p{N}\\-]+(?:\\.[\\p{L}\\p{N}\\-]+)+`),
@@ -163,7 +103,7 @@ const PATTERNS: Pattern[] = [
   {
     type: "PASAPORTE",
     regex: rx(
-      `(?:${START}pasaporte(?:\\s+(?:n[º°o]\\.?|n[uú]mero))?\\s*[:#]?\\s*)([A-Z]{2,3}\\d{6,7}|\\d{8,9}[A-Z]?)${E}`,
+      `(?:${START}pasaporte(?:\\s+(?:n[º°o]\\.?|n[uú]mero))?\\s*[:#]?\\s*)([A-Z]{1,3}\\d{6,8}|\\d{8,9}[A-Z]?)${E}`,
       "giu",
     ),
     score: 0.9,
@@ -260,8 +200,15 @@ const PATTERNS: Pattern[] = [
   },
 ];
 
+// Country packs go first: when two rules score the same on the same text, the first one stays.
+const PATTERNS: readonly Pattern[] = [...PACK_PATTERNS, ...SPANISH];
+
+/** "[MATRICULA_1]": a marker already in the text says nothing about what comes after it. */
+const MARKER = /\[[A-Z][A-Z_]*_\d+\]/gu;
+
 function hasContext(text: string, start: number, words: readonly string[]): boolean {
-  const before = stripAccents(text.slice(Math.max(0, start - 45), start)).toLowerCase();
+  const window = text.slice(Math.max(0, start - 45), start).replace(MARKER, " ");
+  const before = stripAccents(window).toLowerCase();
   return words.some((w) => before.includes(w));
 }
 

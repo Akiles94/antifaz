@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { Masker } from "../engine/masker.ts";
+import { resolveOverlaps } from "../engine/resolve.ts";
+import { Vault } from "../vault/vault.ts";
 import type { Finding } from "./finding.ts";
 import { detectPatterns } from "./patterns.ts";
 import { detectPersons } from "./persons.ts";
@@ -167,5 +170,73 @@ Txomin Etxeberria
       "Iglesia de Santa María del Mar. ANTE MÍ, NOTARIO DEL ILUSTRE COLEGIO DE VALENCIA. Rosa el color.",
     ).map((f) => f.text);
     expect(names).toEqual([]);
+  });
+});
+
+describe("things that look like a street, a company or a couple of names but are not", () => {
+  const resolved = (fs: Finding[], type: string): string[] =>
+    resolveOverlaps(fs)
+      .filter((f) => f.type === type)
+      .map((f) => f.text);
+
+  it("does not take 'a.C.' or 'd.C.' (before and after Christ) for the street 'C.'", () => {
+    const text = "En el siglo V a.C. vivió; hacia el 500 A.C. y 5 años; en 44 d.C. 5 años después.";
+    expect(resolved(detectAddresses(text), "DIRECCION")).toEqual([]);
+  });
+
+  it("does not take the conjunction after a house number for its letter", () => {
+    expect(
+      resolved(detectAddresses("La C. Mayor 5 y la C/ de la Paz 7, 28001 Madrid."), "DIRECCION"),
+    ).toEqual(["C. Mayor 5", "C/ de la Paz 7, 28001"]);
+    expect(resolved(detectAddresses("Calle Mayor 5 B y Calle Sol 3"), "DIRECCION")).toEqual([
+      "Calle Mayor 5 B",
+      "Calle Sol 3",
+    ]);
+  });
+
+  it("reads two companies joined by 'y' as two", () => {
+    expect(
+      resolved(
+        detectOrganizations("Contrató con Acme Hermanos S.L. y Construcciones Cano S.A. ayer."),
+        "ORGANIZACION",
+      ),
+    ).toEqual(["Acme Hermanos S.L.", "Construcciones Cano S.A."]);
+  });
+
+  it("keeps 'y Compañía' as part of a name instead of cutting it at the keyword", () => {
+    expect(
+      resolved(detectOrganizations("Hermanos Ruiz y Compañía, S.L. cobró."), "ORGANIZACION"),
+    ).toEqual(["Hermanos Ruiz y Compañía, S.L."]);
+  });
+
+  it("does not take a number that ends a sentence for the start of the next company", () => {
+    expect(
+      resolved(
+        detectOrganizations("Pedido número 20231. Hnos. García, S.L. envía hoy."),
+        "ORGANIZACION",
+      ),
+    ).toEqual(["Hnos. García, S.L."]);
+  });
+
+  it("reads two people joined by 'y', 'e' or 'i' as two, and keeps a compound surname whole", () => {
+    const people = (text: string): string[] => resolved(detectPersons(text), "PERSONA");
+    expect(people("Firman Juan Pérez y María López en nombre propio.")).toEqual([
+      "Juan Pérez",
+      "María López",
+    ]);
+    expect(people("Habló Pedro Gómez e Isabel Navarro con Luis García i Pere Vila.")).toEqual([
+      "Pedro Gómez",
+      "Isabel Navarro",
+      "Luis García",
+      "Pere Vila",
+    ]);
+    expect(people("D. Juan Pérez y Dña. María López Ruiz")).toEqual([
+      "Juan Pérez",
+      "María López Ruiz",
+    ]);
+    expect(people("Escribió José Ortega y Gasset.")).toEqual(["José Ortega y Gasset"]);
+    // The text between the two names is kept as it was.
+    const r = new Masker(new Vault()).mask("Firman Juan Pérez y María López hoy.");
+    expect(r.text).toBe("Firman [PERSONA_1] y [PERSONA_2] hoy.");
   });
 });

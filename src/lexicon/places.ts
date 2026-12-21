@@ -1,3 +1,5 @@
+import { PACK_PLACES } from "../countries/index.ts";
+
 // Spanish places whose names look like a person's ("Santiago de Compostela", "Vitoria", "Elche"),
 // plus provinces, regions and big towns, so a capitalised place is not taken for a name. Lower
 // case, without accents, separated by commas.
@@ -27,6 +29,10 @@ extremadura, galicia, euskadi, pais vasco, comunidad de madrid, comunidad valenc
 region de murcia, principado de asturias, espana
 `;
 
+// Plus the towns, provinces and regions of every country pack.
 export const PLACE_NAMES: ReadonlySet<string> = new Set(
-  PLACES.split(",").map((p) => p.trim().replace(/\s+/gu, " ")),
+  `${PLACES},${PACK_PLACES}`
+    .split(",")
+    .map((p) => p.trim().replace(/\s+/gu, " "))
+    .filter(Boolean),
 );

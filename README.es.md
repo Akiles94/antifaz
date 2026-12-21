@@ -138,6 +138,9 @@ antifaz restaurar ./caso-ia -o ./caso-final # todo, con los datos reales de vuel
 | Tabla de equivalencias | Marcador, valor real, todas las variantes encontradas, cuántas veces y en qué documentos, y qué regla lo detectó. En Excel, CSV, HTML con buscador, Markdown o JSON. |
 | Office sin romperlo | .docx y .pptx conservan el formato (un nombre partido entre negrita y cursiva se detecta igual), encabezados, pies, notas, comentarios y enlaces; se borra el autor de los metadatos. En .xlsx la cabecera de la columna da el tipo: bajo «Apellidos», «Torres» es una persona. |
 | Datos españoles comprobados | DNI, NIE, CIF, NSS, IBAN y CCC con su dígito de control; teléfonos en cualquier agrupación; direcciones con piso y puerta; números de procedimiento y de historia clínica tras su etiqueta. |
+| Ecuador y Colombia | Cédula y RUC de Ecuador y NIT de Colombia con su dígito de control; cédulas, cuentas bancarias, placas y números de proceso por su etiqueta; móviles y fijos de ambos países; direcciones de Quito (`N24-123 y Colón`), de Guayaquil (`Mz. 105 Solar 4`) y de las ciudades colombianas (`Calle 72 # 10-34`); empresas S.A.S., Ltda. y Cía. Ltda.; nombres y lugares de ambos países. Cada país es un archivo en `src/countries/`. |
+| México | CURP, RFC y CLABE con su dígito de control; número del IMSS, clave de elector del INE, cédula profesional y placas por su etiqueta; teléfonos (`55 1234 5678`, `(33) 3123-4567`); direcciones con colonia, alcaldía y código postal (`Av. Insurgentes Sur 1234, Int. 302, Col. Del Valle, C.P. 03100`); números de amparo, toca y carpetas de investigación; empresas S.A. de C.V., S. de R.L. de C.V., S.A.P.I., S.A.B. y A.C.; nombres y lugares de México. |
+| Argentina | CUIT, CUIL y CDI con su dígito de control, y CBU con el de sus dos bloques; CVU, alias (`alias: juan.perez.mp`), un DNI dicho en una frase, placas y números de expediente (`Expte. N° 12345/2023`, `CUIJ`) por su etiqueta; teléfonos con su característica (`011 4567-8901`, `(0351) 456-7890`, `15 5123-4567`); direcciones con piso y puerta, bocacalles y barrio (`Av. Santa Fe 3421, 5° "B"`, `calle 7 N° 1234 entre 50 y 51` y `domicilio en Bartolomé Mitre 434`, que no lleva «calle»); sociedades S.R.L. y S.A.I.C.; nombres y lugares de Argentina. |
 | Bóveda cifrada | scrypt + AES-256-GCM, escrita de forma atómica y legible solo por ti. |
 | Página web local | `antifaz web` para quien no usa la terminal: pegar, enmascarar, copiar, restaurar, archivos y tabla. Solo escucha en 127.0.0.1 y con un token aleatorio. |
 
@@ -147,17 +150,20 @@ antifaz restaurar ./caso-ia -o ./caso-final # todo, con los datos reales de vuel
 |---|---|
 | `PERSONA` | D. Javier Martínez Ruiz · JOSÉ LUIS ZAMBRANO · Arrendataria: Ioana Popescu · Hola Marta, · soy Abdelkader Benali · SANCHIS MOLLÀ, VICENT · participantes de un chat |
 | `ORGANIZACION` | Construcciones Cano Hermanos, S.L. · Grupo Atlas · Pérez & García Abogados (los organismos públicos, como juzgados, la AEAT o la Seguridad Social, se mantienen: son contexto, no datos personales) |
-| `DIRECCION` | C/ Alcalá 123, 4º B, 28009 · Rúa do Hórreo 27, 2º esq. · Polígono Industrial … nave 4 · 15702 Santiago |
+| `DIRECCION` | C/ Alcalá 123, 4º B, 28009 · Rúa do Hórreo 27, 2º esq. · Polígono Industrial … nave 4 · 15702 Santiago · Av. Amazonas N24-123 y Colón · Carrera 7 # 71-21 Torre B |
 | `DNI` `NIE` `CIF` `PASAPORTE` `NSS` `TARJETA_SANITARIA` | 12345678Z · X1234567L · B12345674 · 28/12345678/40 · códigos CIP/TSI |
-| `IBAN` `CUENTA` `TARJETA` | ES91 2100 0418 4502 0005 1332 (también con una errata) · CCC de 20 dígitos · tarjetas (Luhn) |
+| `CEDULA` `RUC` `NIT` | 1708452196 (Ecuador, con dígito de control) · C.C. 1.012.345.678 (Colombia, tras su etiqueta) · RUC 1792345618001 · NIT 901.234.567-7 · clave de elector del INE · cédula profesional 4567890 |
+| `CURP` `RFC` | GOHM850312HJCMRN05 · GOHM8503121A8 (persona) · CME1503128A2 (empresa), ambos con su dígito de control |
+| `CUIT` | 20-12345678-6 · 30-70308853-4 · CUIL 27-12345678-0 (CUIT, CUIL y CDI son un mismo número, con su dígito de control) |
+| `IBAN` `CUENTA` `TARJETA` | ES91 2100 0418 4502 0005 1332 (también con una errata) · CCC de 20 dígitos · CBU argentino (dos dígitos de control) y alias · tarjetas (Luhn) |
 | `TELEFONO` `EMAIL` `URL` `IP` | +34 612 34 56 78 · 91 456 78 90 · ana@gil.es |
-| `EXPEDIENTE` | Procedimiento Ordinario 123/2024 · NIG · NHC · historia clínica · póliza · nº colegiado |
+| `EXPEDIENTE` | Procedimiento Ordinario 123/2024 · NIG · NHC · historia clínica · póliza · nº colegiado · 17230-2023-01234 · radicado 11001310300120250012300 |
 | `MATRICULA` `REF_CATASTRAL` `FECHA_NACIMIENTO` | 1234 BCD · referencia catastral de 20 caracteres · fecha de nacimiento / data de naixement |
 
 Los nombres se detectan sin modelo de lenguaje, mediante:
 - tratamientos, etiquetas de formulario, saludos y firmas;
 - participantes de chats y presentaciones («soy…»);
-- secuencias de palabras en mayúscula que empiezan por uno de los 3.300 nombres o contienen dos de los 7.100 apellidos más frecuentes según el INE.
+- secuencias de palabras en mayúscula que empiezan por uno de los 3.300 nombres o contienen dos de los 7.100 apellidos más frecuentes según el INE, más listas hechas a mano para Ecuador, Colombia, México y Argentina.
 
 Los lugares que parecen nombres («Santiago de Compostela», «Palacio de la Magdalena») se mantienen.
 
@@ -182,6 +188,10 @@ Las dos métricas son:
 | Reserva | 3 | antes de ajustar nada | 94,4 % (34/36) · 86,7 % (13/15) | 100 % · 100 % |
 | Ciego | 5 | con las reglas ya terminadas | 85,7 % (36/42) · 89,3 % (25/28) | 100 % · 100 % |
 | Limpio (sin datos personales) | 5 textos, 567 palabras | tras añadir el léxico del INE | 4 falsos positivos | 0 |
+| Ecuador y Colombia | 5 | junto con las reglas de Ecuador y Colombia | 73,1 % de cobertura (49/67) · 90,0 % de contexto (27/30), con el motor tal como era antes de esas reglas | 100 % · 100 % |
+| México | 4 | junto con las reglas de México | 58,3 % de cobertura (35/60) · 96,4 % de contexto (27/28), con el motor tal como era antes de esas reglas | 100 % · 100 % |
+| Argentina | 5 | junto con las reglas de Argentina | 76,5 % de cobertura (65/85) · 97,1 % de contexto (34/35), con el motor tal como era antes de esas reglas | 100 % · 100 % |
+| Limpio, Latinoamérica | 4 textos, 489 palabras | junto con las reglas | 1 | 0 |
 
 ### Cómo se midió
 
@@ -194,6 +204,9 @@ Las dos métricas son:
   - un organismo público tomado por empresa.
 - Un conjunto corregido deja de ser ciego, así que la columna **ahora** solo demuestra que nada ha empeorado.
 - Todos los conjuntos se ejecutan en la CI: una fuga o un falso positivo rompe el build.
+- El conjunto de Ecuador y Colombia se escribió **junto con** las reglas, así que su columna «ahora» solo demuestra que están cubiertos los formatos con los que se diseñó, no lo bien que generaliza; todavía no tiene medición ciega. Su 73,1 % es el «antes» honesto. Al ejecutarlo y probar con otras redacciones se encontraron y corrigieron un saludo («Señor Juez:») enmascarado como persona, una calle transversal que quedaba a la vista, un sufijo de empresa cortado por la mitad y «C.A.» (comunidad autónoma) tomada por una empresa en textos españoles.
+- El conjunto de México sigue la misma lógica: se escribió junto con las reglas, así que su «ahora» no es una estimación ciega, y su 58,3 % es el «antes» honesto. Al ejecutarlo y probar con otras redacciones se encontraron y corrigieron una calle cuyo número se partía en dos («calle 72» leída como calle «7» y número «2»), una colonia que se tragaba la frase siguiente, «A.C.» («antes de Cristo») tomada por una empresa o una calle, dos empresas o dos personas unidas por «y» leídas como una sola, y la palabra de un marcador («MATRICULA») contando como contexto.
+- El conjunto de Argentina sigue la misma lógica: se escribió junto con las reglas, así que su 76,5 % es el «antes» honesto y su «ahora» no es una estimación ciega. Al ejecutarlo y probar con otras redacciones se encontraron y corrigieron la característica de un teléfono que quedaba a la vista cuando un «llamar» cercano reforzaba una coincidencia más corta, una lista de ciudades («Rosario y Salta», «Mar del Plata y Rosario») tomada por una pareja de personas porque «Rosario» y «Mar» también son nombres de pila, el nombre de una municipalidad tomado por parte de una persona («Rosario y Municipalidad»), «Av. 9 de Julio» sin número tomada por «Av. 9» y, en la regla de Ecuador, una segunda avenida tomada por la bocacalle de la primera («Av. 9 de Julio 1000 y Av. de Mayo 500»).
 - Los documentos los escribió el autor de las reglas. Los documentos reales son más difíciles: escaneos, tablas pegadas como texto, apodos y erratas. **Revisa siempre la tabla antes de compartir un documento enmascarado** y marca los falsos positivos con `antifaz excluir`.
 
 ## Configuración
@@ -239,13 +252,12 @@ Las opciones son:
 - **Reglas y diccionarios, no un modelo.** Puede escaparse un nombre extranjero poco común que aparezca solo, sin tratamiento, etiqueta ni saludo. Sus menciones posteriores se detectan una vez está en la bóveda.
 - **Los cuasi-identificadores se quedan.** «La única cardióloga de un pueblo de 300 habitantes» puede identificar a alguien sin dar su nombre. antifaz enmascara identificadores, no cada detalle de una historia.
 - **Un nombre de pila suelto solo se enlaza dentro de su documento.** «Marta» en otro documento recibe su propio marcador, porque unirla a «Marta Gil Ruiz» sería adivinar.
+- **Ecuador, Colombia, México y Argentina son nuevos.** Sus listas de nombres están hechas a mano (unos cientos de nombres y apellidos cada uno), no son estadísticas como las del INE para España, así que un nombre poco común suelto en una frase se escapa con más facilidad. Las cédulas colombianas no tienen dígito de control: se detectan tras su etiqueta («C.C.», «cédula…») y nunca solas. Un número suelto de 10 dígitos que empieza por 3 se toma por un móvil. En México, un grupo de diez dígitos como `722 123 4567` se toma por un teléfono, un número suelto con forma de CLABE solo se detecta si su código de banco existe (002–072, 102–168, 600–689, 706–722, 901–999) y su dígito de control cuadra, y un RFC suelto si su fecha existe y su dígito de control cuadra (tras la etiqueta «RFC» se acepta cualquier forma). En Argentina, una calle escrita sin «calle» (`Bartolomé Mitre 434`) solo se detecta tras palabras que dicen dónde vive alguien («domicilio en», «vive en»…), el CVU de una billetera y el DNI se detectan por su etiqueta y nunca solos (`12.345.678` también es un importe), un número suelto de 11 dígitos solo se toma por un CUIT si cuadran su prefijo y su dígito de control (le pasa al 0,6 % de los números al azar) y un CBU suelto necesita los dos dígitos de control (0,9 %).
 
 ## Próximamente
 
-- **Latinoamérica**, en una versión posterior. Incluirá:
-  - identificadores con su dígito de control: CURP y RFC (México), CUIT/CUIL (Argentina), RUT (Chile), NIT (Colombia), RUC (Perú), cédula (Ecuador)…;
-  - teléfonos y direcciones con el formato de cada país;
-  - nombres y apellidos de las estadísticas de cada país.
+- **Más Latinoamérica**, un país por archivo en `src/countries/`: Chile (RUT), Perú (DNI, RUC, CCI) y después Uruguay, Bolivia, Paraguay, Venezuela y Centroamérica.
+- **Estadísticas de nombres** del registro civil de cada país, como las del INE para España, para sustituir las listas hechas a mano de Ecuador, Colombia, México y Argentina.
 
 ## Como librería
 

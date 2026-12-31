@@ -84,13 +84,13 @@
     "lexicon": "node scripts/lexicon.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.3",
-    "@types/node": "^24.0.0",
-    "@vitest/coverage-v8": "^4.1.12",
-    "jscpd": "^5.4.2",
-    "knip": "^6.44.1",
-    "typescript": "^5.9.0",
-    "vitest": "^4.1.10"
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jscpd": "^5.5.0",
+    "knip": "^6.59.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"
